@@ -189,19 +189,49 @@ async function saveEdit() {
 }
 
 // ---- Reativar 1 mês (cliente pagou PIX direto) ----
-// Lança o pagamento e libera 1 mês inteiro; não volta a bloquear no dia seguinte (0038).
-async function reactivateMonth(b) {
-  const value = Number(b.monthly_price ?? 0)
-  const until = new Date(Math.max(Date.now(), b.subscription_status === 'active' && b.current_period_end ? new Date(b.current_period_end).getTime() : 0))
-  until.setMonth(until.getMonth() + 1)
-  if (!await ask(`Registrar o PIX de ${money(value)} da ${b.name} e liberar até ${formatDate(until.toISOString())}?`, { confirmLabel: "Registrar e liberar" })) return
+// Lança o pagamento e libera 1 mês inteiro (ou mais); dá pra trocar o plano junto (0038).
+const reactivating = ref(null)
+const planPrice = (id) => Number(plans.value.find((p) => p.id === id)?.base_price ?? 0)
+function openReactivate(b) {
+  const plan = b.plan_id ?? 'solo'
+  reactivating.value = { business: b, plan_id: plan, amount: Number(b.monthly_price ?? planPrice(plan)), months: 1 }
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+// Trocou o plano: o valor vai pro preço de tabela do plano novo (dá pra editar).
+function onReactivatePlan() {
+  const r = reactivating.value
+  r.amount = r.plan_id === r.business.plan_id ? Number(r.business.monthly_price ?? planPrice(r.plan_id)) : planPrice(r.plan_id)
+}
+const reactivateUntil = computed(() => {
+  const r = reactivating.value
+  if (!r) return null
+  const b = r.business
+  const d = new Date(Math.max(Date.now(), b.subscription_status === 'active' && b.current_period_end ? new Date(b.current_period_end).getTime() : 0))
+  d.setMonth(d.getMonth() + Math.max(Number(r.months) || 1, 1))
+  return d.toISOString()
+})
+async function saveReactivate() {
+  const r = reactivating.value
+  const b = r.business
   error.value = ''
-  const { data, error: err } = await supabase.rpc('admin_reactivate_month', { p_owner: b.owner_id, p_amount: value, p_months: 1 })
+  if (r.plan_id !== b.plan_id) {
+    // Plano novo com preço de tabela; desconto combinado continua.
+    const { error: err } = await supabase.rpc('admin_update_subscription', {
+      p_owner: b.owner_id, p_plan: r.plan_id, p_custom_price: null,
+      p_discount_amount: Number(b.discount_amount || 0), p_discount_until: b.discount_until ?? null,
+      p_discount_note: b.discount_note ?? null,
+    })
+    if (err) { error.value = err.message; return }
+  }
+  const { data, error: err } = await supabase.rpc('admin_reactivate_month', {
+    p_owner: b.owner_id, p_amount: Number(r.amount), p_months: Math.max(Number(r.months) || 1, 1),
+  })
   if (err) {
     error.value = /admin_reactivate_month/.test(err.message) ? 'Rode a migração 0038_reativar_mes.sql no Supabase primeiro.' : err.message
     return
   }
   toast(`${b.name} liberada até ${formatDate(data.until)}.`)
+  reactivating.value = null
   load()
 }
 
@@ -271,6 +301,28 @@ async function savePayment() {
       <button type="button" class="btn secondary" @click="copyAccess(createdClient)">Copiar acesso</button>
     </div>
   </div>
+
+  <!-- Formulário: reativar (PIX direto) -->
+  <form v-if="reactivating" class="card reactivate" @submit.prevent="saveReactivate">
+    <div class="spread"><h3>Reativar · {{ reactivating.business.name }}</h3>
+      <button type="button" class="btn small secondary" @click="reactivating = null">Fechar</button></div>
+    <p class="muted">Cliente pagou por PIX direto: registra o pagamento e libera a vitrine. Se quiser, troque o plano aqui mesmo.</p>
+    <div class="row">
+      <div class="field">
+        <label>Plano</label>
+        <select v-model="reactivating.plan_id" @change="onReactivatePlan">
+          <option v-for="p in plans" :key="p.id" :value="p.id">{{ p.name }} ({{ money(p.base_price) }})</option>
+        </select>
+      </div>
+      <div class="field"><label>Valor pago (R$)</label><input v-model="reactivating.amount" type="number" min="0" step="0.01" required /></div>
+      <div class="field"><label>Meses</label><input v-model="reactivating.months" type="number" min="1" max="12" required /></div>
+    </div>
+    <p class="notice">
+      <template v-if="reactivating.plan_id !== reactivating.business.plan_id">Muda pro plano <strong>{{ plans.find((p) => p.id === reactivating.plan_id)?.name }}</strong> e </template>
+      libera até <strong>{{ formatDate(reactivateUntil) }}</strong>.
+    </p>
+    <button class="btn">Registrar PIX e liberar</button>
+  </form>
 
   <!-- Formulário: plano e preço -->
   <div v-if="editing" class="card">
@@ -401,9 +453,9 @@ async function savePayment() {
                   <button class="btn small secondary" @click="setStatus(b, 'rejected')">Recusar</button>
                 </template>
                 <button v-if="b.status === 'approved'" class="btn small secondary" @click="setStatus(b, 'blocked')">Bloquear</button>
-                <button v-if="b.status === 'blocked' || b.status === 'approved'" class="btn small" title="Cliente pagou por PIX direto: registra o pagamento e libera 1 mês inteiro" @click="reactivateMonth(b)">{{ b.status === 'blocked' ? 'Reativar 1 mês (PIX)' : '+1 mês (PIX)' }}</button>
+                <button v-if="b.status === 'blocked' || b.status === 'approved'" class="btn small" title="Cliente pagou por PIX direto: registra o pagamento e libera 1 mês inteiro" @click="openReactivate(b)">{{ b.status === 'blocked' ? 'Reativar 1 mês (PIX)' : '+1 mês (PIX)' }}</button>
                 <button v-if="b.status === 'rejected'" class="btn small secondary" @click="setStatus(b, 'approved')">Reativar</button>
-                <button v-if="b.status === 'approved'" class="btn small secondary" @click="openEdit(b)">Plano/preço</button>
+                <button v-if="b.status === 'approved' || b.status === 'blocked'" class="btn small secondary" @click="openEdit(b)">Plano/preço</button>
                 <button v-if="b.plan_id" class="btn small secondary" @click="openPayment(b)">Pagamento</button>
                 <a class="btn small secondary" :href="`/${b.slug}`" target="_blank">Ver página</a>
               </div>
