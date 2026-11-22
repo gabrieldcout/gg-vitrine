@@ -188,6 +188,23 @@ async function saveEdit() {
   }
 }
 
+// ---- Reativar 1 mês (cliente pagou PIX direto) ----
+// Lança o pagamento e libera 1 mês inteiro; não volta a bloquear no dia seguinte (0038).
+async function reactivateMonth(b) {
+  const value = Number(b.monthly_price ?? 0)
+  const until = new Date(Math.max(Date.now(), b.subscription_status === 'active' && b.current_period_end ? new Date(b.current_period_end).getTime() : 0))
+  until.setMonth(until.getMonth() + 1)
+  if (!await ask(`Registrar o PIX de ${money(value)} da ${b.name} e liberar até ${formatDate(until.toISOString())}?`, { confirmLabel: "Registrar e liberar" })) return
+  error.value = ''
+  const { data, error: err } = await supabase.rpc('admin_reactivate_month', { p_owner: b.owner_id, p_amount: value, p_months: 1 })
+  if (err) {
+    error.value = /admin_reactivate_month/.test(err.message) ? 'Rode a migração 0038_reativar_mes.sql no Supabase primeiro.' : err.message
+    return
+  }
+  toast(`${b.name} liberada até ${formatDate(data.until)}.`)
+  load()
+}
+
 // ---- Pagamento manual ----
 function openPayment(b) {
   payment.value = { business: b, amount: b.monthly_price ?? 0, months: 1, method: 'pix', note: '' }
@@ -384,7 +401,8 @@ async function savePayment() {
                   <button class="btn small secondary" @click="setStatus(b, 'rejected')">Recusar</button>
                 </template>
                 <button v-if="b.status === 'approved'" class="btn small secondary" @click="setStatus(b, 'blocked')">Bloquear</button>
-                <button v-if="b.status === 'blocked' || b.status === 'rejected'" class="btn small secondary" @click="setStatus(b, 'approved')">Reativar</button>
+                <button v-if="b.status === 'blocked' || b.status === 'approved'" class="btn small" title="Cliente pagou por PIX direto: registra o pagamento e libera 1 mês inteiro" @click="reactivateMonth(b)">{{ b.status === 'blocked' ? 'Reativar 1 mês (PIX)' : '+1 mês (PIX)' }}</button>
+                <button v-if="b.status === 'rejected'" class="btn small secondary" @click="setStatus(b, 'approved')">Reativar</button>
                 <button v-if="b.status === 'approved'" class="btn small secondary" @click="openEdit(b)">Plano/preço</button>
                 <button v-if="b.plan_id" class="btn small secondary" @click="openPayment(b)">Pagamento</button>
                 <a class="btn small secondary" :href="`/${b.slug}`" target="_blank">Ver página</a>
