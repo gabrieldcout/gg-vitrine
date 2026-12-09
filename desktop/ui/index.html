@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>GG Impressora</title>
+<style>
+  :root { --bg: #050b16; --card: #0c1626; --border: #1e2a3d; --text: #e6edf7; --muted: #8a99b0; --brand: #3b82f6; --ok: #22c55e; --warn: #fbbf24; --danger: #ef4444; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", Arial, sans-serif; padding: 20px; user-select: none; }
+  h1 { font-size: 1.25rem; margin: 0 0 2px; }
+  .muted { color: var(--muted); }
+  small { font-size: 0.82rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-top: 14px; }
+  label { display: block; font-size: 0.85rem; font-weight: 600; margin: 10px 0 4px; }
+  input, select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: #08111f; color: var(--text); font: inherit; }
+  .check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; margin-top: 10px; cursor: pointer; }
+  .check input { width: auto; margin-top: 3px; }
+  button { padding: 10px 14px; border-radius: 10px; border: 0; background: var(--brand); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .block { width: 100%; margin-top: 14px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .status { display: flex; gap: 12px; align-items: center; border-left: 3px solid var(--ok); }
+  .status.bad { border-left-color: var(--warn); }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); flex-shrink: 0; box-shadow: 0 0 10px var(--ok); }
+  .status.bad .dot { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+  .error { color: #fca5a5; font-size: 0.85rem; margin-top: 8px; }
+  .foot { margin-top: 14px; text-align: center; }
+  .link { background: none; border: 0; color: var(--muted); padding: 0; text-decoration: underline; font-weight: 400; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <h1>GG Impressora</h1>
+  <p class="muted" style="margin:0">Imprime a comanda dos pedidos sozinha, direto na impressora.</p>
+
+  <section id="loading" class="card muted">Carregando...</section>
+
+  <form id="login" class="card" hidden>
+    <strong>Entre com a conta da loja</strong>
+    <p class="muted" style="margin:4px 0 0"><small>O mesmo e-mail e senha do painel GG Vitrine.</small></p>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Senha</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <div id="loginError" class="error" hidden></div>
+    <button id="loginBtn" class="block">Entrar</button>
+  </form>
+
+  <div id="ok" hidden>
+    <section id="status" class="card status">
+      <span class="dot"></span>
+      <div>
+        <strong id="statusTitle"></strong><br>
+        <small id="statusText" class="muted"></small>
+      </div>
+    </section>
+    <div id="printError" class="error" hidden></div>
+
+    <section class="card">
+      <label for="trigger" style="margin-top:0">Quando imprimir</label>
+      <select id="trigger">
+        <option value="aceitar">Quando a loja aceitar o pedido</option>
+        <option value="chegar">Assim que o pedido chegar</option>
+      </select>
+      <small class="muted" id="triggerHint"></small>
+
+      <label for="printer">Impressora</label>
+      <select id="printer"></select>
+
+      <div class="row">
+        <div>
+          <label for="paper">Bobina</label>
+          <select id="paper"><option value="80">80 mm</option><option value="58">58 mm</option></select>
+        </div>
+        <div>
+          <label for="copies">Vias</label>
+          <select id="copies"><option value="1">1 via</option><option value="2">2 vias</option><option value="3">3 vias</option></select>
+        </div>
+      </div>
+
+      <label class="check"><input id="reprintEdited" type="checkbox"> <span>Imprimir de novo quando o pedido for editado <small class="muted">(sai marcado ALTERADO)</small></span></label>
+      <label class="check"><input id="autostart" type="checkbox"> <span>Abrir sozinha quando ligar o computador</span></label>
+
+      <button id="testBtn" type="button" class="secondary block">Imprimir comanda de teste</button>
+    </section>
+
+    <p class="foot muted"><small>Pode fechar esta janela: a impressora continua ligada perto do relógio.<br>
+      Conta: <span id="email2"></span> · <button id="logoutBtn" type="button" class="link">sair da conta</button> · v<span id="version"></span></small></p>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id)
+let printersLoaded = false
+
+function fmtTime(iso) { return iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '' }
+
+async function loadPrinters(current) {
+  const list = await window.gg.printers()
+  const sel = $('printer')
+  const def = list.find((p) => p.isDefault)
+  sel.innerHTML = ''
+  const o0 = document.createElement('option')
+  o0.value = ''
+  o0.textContent = `Padrão do Windows${def ? ` (${def.label})` : ''}`
+  sel.appendChild(o0)
+  for (const p of list) {
+    const o = document.createElement('option')
+    o.value = p.name
+    o.textContent = p.label
+    sel.appendChild(o)
+  }
+  sel.value = current || ''
+  printersLoaded = true
+}
+
+function render(s) {
+  $('loading').hidden = s.screen !== 'loading'
+  $('login').hidden = s.screen !== 'login'
+  $('ok').hidden = s.screen !== 'ok'
+  if (s.screen !== 'ok') return
+  const bad = !!s.error
+  $('status').classList.toggle('bad', bad)
+  $('statusTitle').textContent = bad ? s.error : `Ligada · ${s.business}`
+  const parts = []
+  if (s.lastCheck) parts.push(`Conferiu pedidos às ${fmtTime(s.lastCheck)}`)
+  if (s.lastPrinted) parts.push(`último impresso: #${s.lastPrinted.number}${s.lastPrinted.edited ? ' (alterado)' : ''} às ${fmtTime(s.lastPrinted.at)}`)
+  $('statusText').textContent = parts.join(' · ') || 'Conferindo pedidos a cada 5 segundos.'
+  $('printError').hidden = !s.printError
+  $('printError').textContent = s.printError
+  $('email2').textContent = s.email
+  $('version').textContent = s.version
+  const st = s.settings
+  $('trigger').value = st.trigger
+  $('triggerHint').textContent = st.trigger === 'aceitar'
+    ? 'Sai quando o pedido passa pra "Preparando" no painel. Com o aceite automático ligado, sai assim que chega.'
+    : 'Sai todo pedido do site que chegar, mesmo antes de aceitar.'
+  $('paper').value = String(st.paper)
+  $('copies').value = String(st.copies)
+  $('reprintEdited').checked = !!st.reprintEdited
+  $('autostart').checked = !!st.autostart
+  if (!printersLoaded) loadPrinters(st.printer)
+  else if (document.activeElement !== $('printer')) $('printer').value = st.printer || ''
+}
+
+$('login').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  $('loginBtn').disabled = true
+  $('loginBtn').textContent = 'Entrando...'
+  $('loginError').hidden = true
+  const r = await window.gg.login($('email').value, $('password').value)
+  $('loginBtn').disabled = false
+  $('loginBtn').textContent = 'Entrar'
+  if (r?.error) { $('loginError').textContent = r.error; $('loginError').hidden = false; return }
+  $('password').value = ''
+  render(await window.gg.state())
+})
+
+const save = async () => render(await window.gg.saveSettings({
+  trigger: $('trigger').value, printer: $('printer').value, paper: Number($('paper').value),
+  copies: Number($('copies').value), reprintEdited: $('reprintEdited').checked, autostart: $('autostart').checked,
+}))
+for (const id of ['trigger', 'printer', 'paper', 'copies', 'reprintEdited', 'autostart']) $(id).addEventListener('change', save)
+
+$('testBtn').addEventListener('click', async () => {
+  $('testBtn').disabled = true
+  $('testBtn').textContent = 'Imprimindo...'
+  await window.gg.testPrint()
+  $('testBtn').disabled = false
+  $('testBtn').textContent = 'Imprimir comanda de teste'
+})
+$('logoutBtn').addEventListener('click', () => window.gg.logout())
+
+window.gg.onState(render)
+window.gg.state().then(render)
+</script>
+</body>
+</html>

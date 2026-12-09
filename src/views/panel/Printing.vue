@@ -7,6 +7,9 @@ import Icon from '@/components/Icon.vue'
 import { toast } from '@/lib/toast'
 import { canInstall, runningAsApp, installApp } from '@/lib/install-app'
 
+// Instalador do programa (pasta desktop/), publicado nas releases do GitHub.
+const DOWNLOAD_URL = 'https://github.com/gabrieldcout/gg-vitrine/releases/latest/download/GG-Impressora-Instalador.exe'
+
 async function install() {
   if (await installApp()) toast('Pronto! O painel ganhou um ícone na área de trabalho.')
 }
@@ -61,6 +64,18 @@ const isChrome = /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator
       <Icon :name="autoPrintOn ? 'ban' : 'check'" />{{ autoPrintOn ? 'Desligar' : 'Ligar' }}
     </button>
   </div>
+
+  <section class="card pr-section pr-app">
+    <h2>Programa GG Impressora <span class="badge green">recomendado</span></h2>
+    <p class="muted">Igual aos sistemas de delivery: um programa pro Windows que fica perto do relógio e imprime a comanda sozinho, direto na impressora. Não precisa deixar o painel aberto nem mexer no atalho do Chrome.</p>
+    <ol>
+      <li>Baixe e abra o instalador no computador que tem a impressora. Se aparecer <em>"O Windows protegeu o computador"</em>, clique em <strong>Mais informações › Executar assim mesmo</strong>.</li>
+      <li>Entre com o mesmo e-mail e senha do painel.</li>
+      <li>Escolha a impressora e quando imprimir (<strong>quando aceitar o pedido</strong> ou <strong>assim que chegar</strong>) e imprima a comanda de teste.</li>
+    </ol>
+    <a class="btn" :href="DOWNLOAD_URL"><Icon name="monitor" />Baixar GG Impressora (Windows)</a>
+    <p class="muted pr-note">Usando o programa, deixe a <strong>impressão automática do painel desligada</strong> (botão lá em cima), senão sai a comanda duas vezes. Os passos abaixo são só pra quem prefere imprimir pelo navegador.</p>
+  </section>
 
   <section class="card pr-section">
     <h2>1. Imprimir sem a janela "Imprimir?"</h2>
@@ -131,6 +146,9 @@ const isChrome = /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator
 .pr-section p { margin: 0 0 10px; }
 .pr-section ol, .pr-section ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 0.92rem; }
 .pr-section code { background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+.pr-app { border-left: 3px solid var(--brand); }
+.pr-app h2 .badge { font-size: 0.7rem; margin-left: 6px; vertical-align: middle; }
+.pr-app .btn :deep(svg) { width: 16px; height: 16px; }
 .pr-note { margin: 10px 0 0 !important; font-size: 0.88rem; }
 .pr-section .btn { margin-bottom: 4px; }
 .pr-code { display: inline-block; margin-top: 6px; font-size: 0.8rem; }

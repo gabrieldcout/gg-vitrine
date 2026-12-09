@@ -1,0 +1,41 @@
+{
+  "name": "gg-impressora",
+  "productName": "GG Impressora",
+  "version": "1.0.0",
+  "description": "Imprime a comanda dos pedidos da GG Vitrine sozinho, no computador do balcão.",
+  "author": "G&G Soluções",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.117.1"
+  },
+  "build": {
+    "appId": "online.ggvitrine.impressora",
+    "productName": "GG Impressora",
+    "artifactName": "GG-Impressora-Instalador.${ext}",
+    "files": [
+      "main.js",
+      "preload.js",
+      "ticket.js",
+      "ui/**",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "GG Impressora"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  }
+}
