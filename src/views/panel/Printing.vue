@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useBusiness } from '@/lib/business'
 import { formatTime } from '@/lib/format'
-import { autoPrintOn, lastCheck, lastPrinted, setAutoPrint, queuePrint } from '@/lib/auto-print'
+import { autoPrintOn, lastCheck, lastPrinted, setAutoPrint, queuePrint, printWhen, setPrintWhen } from '@/lib/auto-print'
 import Icon from '@/components/Icon.vue'
 import { toast } from '@/lib/toast'
 import { canInstall, runningAsApp, installApp } from '@/lib/install-app'
@@ -16,6 +16,11 @@ async function install() {
 
 const biz = useBusiness()
 const tz = computed(() => biz.business.timezone)
+
+async function changeWhen(e) {
+  await setPrintWhen(e.target.value, biz.business)
+  toast('Pronto, salvo neste computador.')
+}
 
 async function toggle() {
   const on = !autoPrintOn.value
@@ -53,7 +58,7 @@ const isChrome = /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator
       <strong>{{ autoPrintOn ? 'Impressão automática ligada neste computador' : 'Impressão automática desligada neste computador' }}</strong>
       <small class="muted">
         <template v-if="autoPrintOn">
-          Confere pedido novo a cada 15 segundos, com qualquer tela do painel aberta.
+          Confere a cada 15 segundos, com qualquer tela do painel aberta. Imprime {{ printWhen === 'aceitar' ? 'quando o pedido é aceito' : 'assim que o pedido chega' }}.
           <template v-if="lastCheck"> Última conferência às {{ formatTime(lastCheck, tz) }}.</template>
           <template v-if="lastPrinted"> Último impresso: pedido #{{ lastPrinted.number }} às {{ formatTime(lastPrinted.at, tz) }}.</template>
         </template>
@@ -63,6 +68,15 @@ const isChrome = /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator
     <button type="button" class="btn" :class="{ secondary: autoPrintOn }" @click="toggle">
       <Icon :name="autoPrintOn ? 'ban' : 'check'" />{{ autoPrintOn ? 'Desligar' : 'Ligar' }}
     </button>
+  </div>
+
+  <div v-if="autoPrintOn" class="card pr-when">
+    <label for="pr-when"><strong>Quando imprimir</strong></label>
+    <select id="pr-when" :value="printWhen" @change="changeWhen">
+      <option value="aceitar">Quando a loja aceitar o pedido</option>
+      <option value="chegar">Assim que o pedido chegar</option>
+    </select>
+    <small class="muted">Com o aceite automático ligado, o pedido já chega aceito e sai na hora.</small>
   </div>
 
   <section class="card pr-section pr-app">
@@ -146,6 +160,8 @@ const isChrome = /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator
 .pr-section p { margin: 0 0 10px; }
 .pr-section ol, .pr-section ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 0.92rem; }
 .pr-section code { background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+.pr-when { display: grid; gap: 6px; margin-bottom: 16px; }
+.pr-when select { max-width: 360px; }
 .pr-app { border-left: 3px solid var(--brand); }
 .pr-app h2 .badge { font-size: 0.7rem; margin-left: 6px; vertical-align: middle; }
 .pr-app .btn :deep(svg) { width: 16px; height: 16px; }
