@@ -205,8 +205,9 @@ async function check() {
       // Venda lançada à mão no painel não é pedido chegando.
       if ((o.source ?? 'site') !== 'site' || o.status === 'cancelado') continue
 
-      // Aviso de pedido novo esperando aceite (só os que chegaram com o programa aberto).
-      if (o.status === 'novo' && !alerted.has(o.id)) {
+      // Aviso de pedido chegando (só os que chegaram com o programa aberto). Com o
+      // aceite automático ele já chega "Preparando" e avisa do mesmo jeito.
+      if (!alerted.has(o.id)) {
         alerted.add(o.id)
         if (!baseline && !firstCheck) fresh.push(o)
       }
