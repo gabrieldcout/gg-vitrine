@@ -188,6 +188,8 @@ async function check() {
   checking = true
   try {
     const data = await fetchOrders()
+    const { data: b } = await sb.from('businesses').select('auto_accept').eq('id', business.id).maybeSingle()
+    if (b) state.autoAccept = !!b.auto_accept
     const now = Date.now()
     const fresh = []
     for (const o of data) {
@@ -254,10 +256,11 @@ async function loadBusiness() {
   const { data: members, error } = await sb.from('business_members').select('business_id').eq('user_id', session.user.id).limit(1)
   if (error) throw error
   if (!members?.length) throw new Error('Esta conta não tem loja cadastrada.')
-  const { data: biz, error: err2 } = await sb.from('businesses').select('id, name, phone, timezone, kind').eq('id', members[0].business_id).single()
+  const { data: biz, error: err2 } = await sb.from('businesses').select('*').eq('id', members[0].business_id).single()
   if (err2) throw err2
   business = biz
   state.business = biz.name
+  state.autoAccept = !!biz.auto_accept
   state.kindWarning = biz.kind === 'cardapio' ? ''
     : `"${biz.name}" é uma loja de agendamento: ela não recebe pedidos, então não sai comanda. Entre com a conta de uma loja de cardápio.`
   state.screen = 'ok'
@@ -365,6 +368,15 @@ ipcMain.handle('save-settings', (_e, s) => {
   applyAutostart()
   push()
   return publicState()
+})
+// Aceite automático da loja (o mesmo botão da tela Pedidos do painel).
+ipcMain.handle('auto-accept', async (_e, value) => {
+  const { error } = await sb.from('businesses').update({ auto_accept: !!value }).eq('id', business.id)
+  if (error) return { error: error.message }
+  business.auto_accept = !!value
+  state.autoAccept = !!value
+  push()
+  return { ok: true }
 })
 ipcMain.handle('test-print', () => enqueue(testOrder(), false))
 

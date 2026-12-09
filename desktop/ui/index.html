@@ -85,6 +85,11 @@
     <div id="update" class="warn update" hidden><span id="updateText"></span><br><button id="updateBtn" class="small" style="margin-top:6px">Atualizar agora</button></div>
     <div id="printError" class="error" hidden></div>
 
+    <section class="card">
+      <label class="check" style="margin-top:0"><input id="autoAccept" type="checkbox">
+        <span><strong>Aceitar pedidos automaticamente</strong><br><small class="muted" id="autoAcceptHint"></small></span></label>
+    </section>
+
     <h2><span>Pedidos em aberto</span><small class="muted" id="count"></small></h2>
     <div id="orders"></div>
 
@@ -248,6 +253,10 @@ function render(s) {
   $('email2').textContent = s.email
   $('version').textContent = s.version
   renderOrders(s)
+  $('autoAccept').checked = !!s.autoAccept
+  $('autoAcceptHint').textContent = s.autoAccept
+    ? 'Ligado: o pedido já chega aceito ("Preparando"), por isso não aparece o botão Aceitar. Desligue pra aceitar um por um.'
+    : 'Desligado: cada pedido chega como "Novo" e você aceita ou recusa aqui (ou no painel).'
 
   const st = s.settings
   $('trigger').value = st.trigger
@@ -282,6 +291,10 @@ const save = async () => render(await window.gg.saveSettings({
 }))
 for (const id of ['trigger', 'printer', 'paper', 'copies', 'sound', 'popup', 'reprintEdited', 'autostart']) $(id).addEventListener('change', save)
 
+$('autoAccept').addEventListener('change', async (e) => {
+  const r = await window.gg.setAutoAccept(e.target.checked)
+  if (r?.error) { alert(r.error); e.target.checked = !e.target.checked }
+})
 $('testBtn').addEventListener('click', async () => {
   $('testBtn').disabled = true
   await window.gg.testPrint()

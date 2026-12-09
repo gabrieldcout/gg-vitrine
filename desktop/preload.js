@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('gg', {
   login: (email, password) => ipcRenderer.invoke('login', email, password),
   logout: () => ipcRenderer.invoke('logout'),
   saveSettings: (s) => ipcRenderer.invoke('save-settings', s),
+  setAutoAccept: (v) => ipcRenderer.invoke('auto-accept', v),
   testPrint: () => ipcRenderer.invoke('test-print'),
   accept: (id) => ipcRenderer.invoke('accept', id),
   reject: (id) => ipcRenderer.invoke('reject', id),
