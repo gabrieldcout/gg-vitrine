@@ -12,6 +12,7 @@ import AppLogo from '@/components/AppLogo.vue'
 import Icon from '@/components/Icon.vue'
 import BackButton from '@/components/BackButton.vue'
 import StoreOnlineSwitch from '@/components/StoreOnlineSwitch.vue'
+import NewsCard from '@/components/NewsCard.vue'
 import { navFor, homeFor, routeAllowed } from '@/lib/panel-nav'
 import { startAutoPrint } from '@/lib/auto-print'
 import { canInstall, installApp } from '@/lib/install-app'
@@ -436,6 +437,7 @@ async function requestBusiness() {
         </nav>
       </div>
       <div class="main-content">
+        <NewsCard v-if="biz.live" :kind="kind" />
         <RouterView />
       </div>
     </main>
