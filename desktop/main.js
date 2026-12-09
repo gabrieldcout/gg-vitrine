@@ -18,7 +18,8 @@ const POLL_MS = 5000
 const LOOK_BACK_MS = 12 * 3600e3      // pedidos das últimas 12h (aceite pode vir bem depois)
 const CATCH_UP_MS = 30 * 60e3         // ao abrir o programa, só imprime o que é de até 30 min atrás
 const PRINT_TIMEOUT_MS = 30000
-const SCREEN = '__tela__'             // "impressora" que só mostra a comanda na tela
+const SCREEN = '__tela__'
+const VIRTUAL = /pdf|xps|onenote|fax|send to|enviar para/i             // "impressora" que só mostra a comanda na tela
 
 if (!app.requestSingleInstanceLock()) app.quit()
 app.setAppUserModelId('online.ggvitrine.impressora')
@@ -140,6 +141,14 @@ async function printOne(order, edited) {
 
   const w = new BrowserWindow({ show: false, webPreferences: { javascript: false } })
   try {
+    // "Impressora" que só salva arquivo (PDF, XPS, OneNote, Fax) abre a janela
+    // de salvar no Windows: não manda pra ela.
+    const printers = await w.webContents.getPrintersAsync()
+    const target = settings.printer ? printers.find((p) => p.name === settings.printer) : printers.find((p) => p.isDefault)
+    if (!target) throw new Error(settings.printer ? `a impressora "${settings.printer}" não foi encontrada` : 'nenhuma impressora instalada')
+    if (VIRTUAL.test(target.name)) {
+      throw new Error(`"${target.displayName || target.name}" não é impressora de verdade (só salva arquivo). Instale a impressora da comanda ou escolha "Sem impressora: mostrar na tela"`)
+    }
     await w.loadURL(url)
     await withTimeout(new Promise((resolve, reject) => {
       w.webContents.print({
@@ -149,7 +158,7 @@ async function printOne(order, edited) {
     }), PRINT_TIMEOUT_MS)
     markPrinted(order, rec, edited)
   } catch (e) {
-    const msg = /no.*printer|invalid.*device|deviceName/i.test(e.message) ? 'nenhuma impressora encontrada' : e.message
+    const msg = /^no.*printer|invalid.*device|deviceName/i.test(e.message) ? 'nenhuma impressora encontrada' : e.message
     if (rec) { rec.ok = false; rec.err = msg }
     state.printError = `Não consegui imprimir o pedido #${order.number} (${msg}). Confira se a impressora está ligada e com papel, ou escolha outra.`
     notify('Erro na impressão', state.printError)
@@ -330,7 +339,7 @@ function setupUpdates() {
 // ---------------------------------------------------------------- IPC
 ipcMain.handle('state', () => publicState())
 ipcMain.handle('printers', async () => {
-  const list = await win.webContents.getPrintersAsync()
+  const list = (await win.webContents.getPrintersAsync()).filter((p) => !VIRTUAL.test(p.name))
   return list.map((p) => ({ name: p.name, label: p.displayName || p.name, isDefault: p.isDefault }))
 })
 ipcMain.handle('login', async (_e, email, password) => {
