@@ -14,6 +14,7 @@ import BackButton from '@/components/BackButton.vue'
 import StoreOnlineSwitch from '@/components/StoreOnlineSwitch.vue'
 import { navFor, homeFor, routeAllowed } from '@/lib/panel-nav'
 import { startAutoPrint } from '@/lib/auto-print'
+import { canInstall, installApp } from '@/lib/install-app'
 
 const route = useRoute()
 const router = useRouter()
@@ -366,6 +367,10 @@ async function requestBusiness() {
 
       <!-- Rodapé: suporte + logout -->
       <div class="side-foot">
+        <a v-if="canInstall" href="#" class="side-support side-install" @click.prevent="installApp">
+          <Icon name="monitor" />
+          <span>Instalar painel no computador</span>
+        </a>
         <a v-if="supportLink" class="side-support" :href="supportLink" target="_blank" rel="noopener">
           <Icon name="whatsapp" />
           <span>Suporte no WhatsApp</span>
@@ -892,6 +897,8 @@ async function requestBusiness() {
 .side-support :deep(svg),
 .side-logout :deep(svg) { width: 16px; height: 16px; }
 .side-support:hover { background: var(--success-soft); color: var(--success); }
+.side-install { color: var(--brand-ink); }
+.side-install:hover { background: var(--brand-soft); color: var(--brand-ink); }
 .side-logout:hover { background: var(--danger-soft); color: var(--danger); }
 
 .side-copyright {

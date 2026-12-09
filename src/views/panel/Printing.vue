@@ -5,6 +5,11 @@ import { formatTime } from '@/lib/format'
 import { autoPrintOn, lastCheck, lastPrinted, setAutoPrint, queuePrint } from '@/lib/auto-print'
 import Icon from '@/components/Icon.vue'
 import { toast } from '@/lib/toast'
+import { canInstall, runningAsApp, installApp } from '@/lib/install-app'
+
+async function install() {
+  if (await installApp()) toast('Pronto! O painel ganhou um ícone na área de trabalho.')
+}
 
 const biz = useBusiness()
 const tz = computed(() => biz.business.timezone)
@@ -86,6 +91,22 @@ const isChrome = /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator
   </section>
 
   <section class="card pr-section">
+    <h2>4. Painel como aplicativo no computador <small class="muted">(opcional)</small></h2>
+    <template v-if="runningAsApp">
+      <p class="muted">Você já está usando o painel como aplicativo neste computador.</p>
+    </template>
+    <template v-else>
+      <p class="muted">Instala o painel com ícone na área de trabalho e na barra de tarefas. Abre numa janela só dele, sem barra de endereço e sem misturar com outras abas. Só o painel da loja; a vitrine dos clientes continua no link de sempre.</p>
+      <button v-if="canInstall" type="button" class="btn" @click="install"><Icon name="monitor" />Instalar no computador</button>
+      <ul v-else>
+        <li><strong>Chrome:</strong> no ícone <strong>⊕</strong> do lado direito da barra de endereço, ou menu <strong>⋮</strong> › Transmitir, salvar e compartilhar › <strong>Instalar página como app</strong>.</li>
+        <li><strong>Edge:</strong> menu <strong>⋯</strong> › Aplicativos › <strong>Instalar este site como aplicativo</strong>.</li>
+      </ul>
+    </template>
+    <p class="muted pr-note">Pra impressão sair direto pelo aplicativo: botão direito no ícone <strong>GG Painel</strong> da área de trabalho › Propriedades, e no fim do <strong>Destino</strong> coloque um espaço e <code>--kiosk-printing</code> (igual ao item 1). Com o Chrome todo fechado, abra sempre por esse ícone.</p>
+  </section>
+
+  <section class="card pr-section">
     <h2>No dia a dia</h2>
     <ul>
       <li>Deixe o painel aberto no Chrome do balcão (qualquer tela do painel serve). Pode usar outros programas por cima, mas <strong>não minimize nem feche</strong> a janela do painel.</li>
@@ -110,6 +131,8 @@ const isChrome = /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator
 .pr-section p { margin: 0 0 10px; }
 .pr-section ol, .pr-section ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 0.92rem; }
 .pr-section code { background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+.pr-note { margin: 10px 0 0 !important; font-size: 0.88rem; }
+.pr-section .btn { margin-bottom: 4px; }
 .pr-code { display: inline-block; margin-top: 6px; font-size: 0.8rem; }
 @media (max-width: 640px) {
   .pr-status { flex-direction: column; align-items: stretch; }

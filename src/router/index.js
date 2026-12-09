@@ -1,4 +1,5 @@
 import { captureReferral } from '@/lib/referral'
+import { syncManifest } from '@/lib/install-app'
 import { createRouter, createWebHistory } from 'vue-router'
 import { session, isPlatformAdmin } from '@/lib/session'
 
@@ -70,5 +71,7 @@ router.beforeEach(async (to) => {
     return '/painel'
   }
 })
+
+router.afterEach((to) => syncManifest(to.path))
 
 export default router

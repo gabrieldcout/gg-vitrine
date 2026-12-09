@@ -8,6 +8,7 @@ import { printOrder } from '@/lib/print'
 import { autoPrintOn } from '@/lib/auto-print'
 import { alarmUrl } from '@/lib/alarm'
 import ManualOrder from '@/components/ManualOrder.vue'
+import EditOrder from '@/components/EditOrder.vue'
 import SourceBadge from '@/components/SourceBadge.vue'
 import Icon from '@/components/Icon.vue'
 import { catalogWord } from '@/config/brand'
@@ -29,6 +30,15 @@ function toggleValues() {
   try { localStorage.setItem(HIDE_KEY, hideValues.value ? '1' : '0') } catch { /* sem armazenamento local */ }
 }
 const manualMsg = ref('')
+
+// Editar pedido (cliente pediu pra acrescentar ou tirar algo).
+const editing = ref(null)
+function editSaved(updated, print) {
+  editing.value = null
+  toast(`Pedido #${updated.number} alterado.`)
+  if (print) printOrder(updated, biz.business, { edited: true })
+  load()
+}
 
 function manualSaved(order) {
   showManual.value = false
@@ -266,6 +276,7 @@ function customerLink(o) {
     </div>
   </div>
   <ManualOrder v-if="showManual" @close="showManual = false" @saved="manualSaved" />
+  <EditOrder v-if="editing" :order="editing" @close="editing = null" @saved="editSaved" />
 
   <div class="order-settings card">
     <label v-if="hasAutoAccept" class="opt">
@@ -355,6 +366,9 @@ function customerLink(o) {
         <div class="chips">
           <button class="btn small secondary" title="Imprimir comanda" @click="printOrder(o, biz.business)">
             <Icon name="printer" style="width: 15px; height: 15px" />Imprimir
+          </button>
+          <button v-if="['novo', 'preparando', 'pronto'].includes(o.status)" class="btn small secondary" title="Acrescentar ou tirar itens" @click="editing = o">
+            <Icon name="pencil" style="width: 15px; height: 15px" />Editar
           </button>
           <a v-if="customerLink(o)" class="btn small secondary" :href="customerLink(o)" target="_blank" rel="noopener">
             <Icon name="whatsapp" style="width: 15px; height: 15px" />Avisar cliente

@@ -91,7 +91,8 @@ export function printDay(list, business, dayLabel, total) {
 }
 
 // Comanda de um pedido do cardápio.
-export function printOrder(o, business) {
+// opts.edited: comanda de um pedido alterado depois que chegou (a cozinha precisa ver).
+export function printOrder(o, business, opts = {}) {
   const tz = business.timezone
   const items = (o.order_items ?? []).map((i) =>
     `<div class="row"><span>${esc(i.qty)}x ${esc(i.name)}</span><strong>${esc(money(i.total))}</strong></div>` +
@@ -104,6 +105,7 @@ export function printOrder(o, business) {
       ${business.phone ? `<p class="sub">${esc(business.phone)}</p>` : ''}
       <hr>
       <h1>PEDIDO #${esc(o.number)}</h1>
+      ${opts.edited ? '<p class="sub"><strong>*** PEDIDO ALTERADO ***</strong></p>' : ''}
       ${o.source && o.source !== 'site' ? `<p class="sub"><strong>${esc(ORDER_SOURCES[o.source]?.label ?? o.source)}</strong></p>` : ''}
       <p class="sub">${esc(formatDate(o.created_at, tz))} às ${esc(formatTime(o.created_at, tz))}</p>
       <hr>

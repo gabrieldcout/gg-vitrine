@@ -1,0 +1,15 @@
+{
+  "id": "/painel",
+  "name": "GG Vitrine · Painel da loja",
+  "short_name": "GG Painel",
+  "description": "Pedidos, agenda e impressão da sua loja.",
+  "start_url": "/painel",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050b16",
+  "theme_color": "#050b16",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
