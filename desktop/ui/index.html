@@ -7,19 +7,23 @@
 <style>
   :root { --bg: #050b16; --card: #0c1626; --border: #1e2a3d; --text: #e6edf7; --muted: #8a99b0; --brand: #3b82f6; --ok: #22c55e; --warn: #fbbf24; --danger: #ef4444; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", Arial, sans-serif; padding: 20px; user-select: none; }
-  h1 { font-size: 1.25rem; margin: 0 0 2px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", Arial, sans-serif; padding: 18px; user-select: none; }
+  h1 { font-size: 1.2rem; margin: 0 0 2px; }
+  h2 { font-size: 0.95rem; margin: 18px 0 0; display: flex; justify-content: space-between; align-items: center; }
   .muted { color: var(--muted); }
   small { font-size: 0.82rem; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-top: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-top: 12px; }
   label { display: block; font-size: 0.85rem; font-weight: 600; margin: 10px 0 4px; }
   input, select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: #08111f; color: var(--text); font: inherit; }
-  .check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; margin-top: 10px; cursor: pointer; }
+  .check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; margin-top: 8px; cursor: pointer; }
   .check input { width: auto; margin-top: 3px; }
-  button { padding: 10px 14px; border-radius: 10px; border: 0; background: var(--brand); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button { padding: 9px 14px; border-radius: 10px; border: 0; background: var(--brand); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
   button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  button.ok { background: var(--ok); color: #03200d; }
+  button.danger { background: transparent; border: 1px solid rgba(239, 68, 68, 0.5); color: #fca5a5; }
+  button.small { padding: 6px 11px; font-size: 0.85rem; }
   button:disabled { opacity: 0.5; cursor: default; }
-  .block { width: 100%; margin-top: 14px; }
+  .block { width: 100%; margin-top: 12px; }
   .row { display: flex; gap: 8px; }
   .row > * { flex: 1; }
   .status { display: flex; gap: 12px; align-items: center; border-left: 3px solid var(--ok); }
@@ -27,14 +31,34 @@
   .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); flex-shrink: 0; box-shadow: 0 0 10px var(--ok); }
   .status.bad .dot { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
   .error { color: #fca5a5; font-size: 0.85rem; margin-top: 8px; }
+  .warn { color: var(--warn); font-size: 0.88rem; margin-top: 10px; border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 12px; padding: 10px 12px; }
+  .update { color: #93c5fd; border-color: rgba(59, 130, 246, 0.5); }
   .foot { margin-top: 14px; text-align: center; }
   .link { background: none; border: 0; color: var(--muted); padding: 0; text-decoration: underline; font-weight: 400; }
+  .order { padding: 10px 12px; }
+  .order.new { border-color: var(--warn); box-shadow: 0 0 18px rgba(251, 191, 36, 0.18); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 2px rgba(251, 191, 36, 0.1); } }
+  .o-head { display: flex; justify-content: space-between; gap: 8px; }
+  .o-items { margin: 3px 0 0; color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .o-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .o-btns { display: flex; gap: 6px; }
+  .badge { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); color: #cbd5e1; white-space: nowrap; }
+  .b-novo { background: rgba(251, 191, 36, 0.18); color: var(--warn); }
+  .b-preparando { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+  .b-pronto { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+  .p-impresso { color: #86efac; }
+  .p-erro { color: #fca5a5; }
+  .p-aguardando, .p-imprimindo { color: var(--warn); }
+  .empty { text-align: center; color: var(--muted); }
+  details summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; }
+  details summary::after { content: '▾'; color: var(--muted); }
+  details[open] summary::after { content: '▴'; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
   <h1>GG Impressora</h1>
-  <p class="muted" style="margin:0">Imprime a comanda dos pedidos sozinha, direto na impressora.</p>
+  <p class="muted" style="margin:0">Avisa e imprime a comanda dos pedidos sozinha.</p>
 
   <section id="loading" class="card muted">Carregando...</section>
 
@@ -57,66 +81,153 @@
         <small id="statusText" class="muted"></small>
       </div>
     </section>
+    <div id="kindWarning" class="warn" hidden></div>
+    <div id="update" class="warn update" hidden><span id="updateText"></span><br><button id="updateBtn" class="small" style="margin-top:6px">Atualizar agora</button></div>
     <div id="printError" class="error" hidden></div>
 
+    <h2><span>Pedidos em aberto</span><small class="muted" id="count"></small></h2>
+    <div id="orders"></div>
+
     <section class="card">
-      <label for="trigger" style="margin-top:0">Quando imprimir</label>
-      <select id="trigger">
-        <option value="aceitar">Quando a loja aceitar o pedido</option>
-        <option value="chegar">Assim que o pedido chegar</option>
-      </select>
-      <small class="muted" id="triggerHint"></small>
+      <details id="settingsBox" open>
+        <summary>Configurações da impressão</summary>
+        <label for="trigger">Quando imprimir</label>
+        <select id="trigger">
+          <option value="aceitar">Quando a loja aceitar o pedido</option>
+          <option value="chegar">Assim que o pedido chegar</option>
+        </select>
+        <small class="muted" id="triggerHint"></small>
 
-      <label for="printer">Impressora</label>
-      <select id="printer"></select>
+        <label for="printer">Impressora</label>
+        <select id="printer"></select>
+        <small class="muted" id="printerHint"></small>
 
-      <div class="row">
-        <div>
-          <label for="paper">Bobina</label>
-          <select id="paper"><option value="80">80 mm</option><option value="58">58 mm</option></select>
+        <div class="row">
+          <div>
+            <label for="paper">Bobina</label>
+            <select id="paper"><option value="80">80 mm</option><option value="58">58 mm</option></select>
+          </div>
+          <div>
+            <label for="copies">Vias</label>
+            <select id="copies"><option value="1">1 via</option><option value="2">2 vias</option><option value="3">3 vias</option></select>
+          </div>
         </div>
-        <div>
-          <label for="copies">Vias</label>
-          <select id="copies"><option value="1">1 via</option><option value="2">2 vias</option><option value="3">3 vias</option></select>
+
+        <label class="check"><input id="sound" type="checkbox"> <span>Tocar som quando chegar pedido <small class="muted">(toca até aceitar)</small></span></label>
+        <label class="check"><input id="popup" type="checkbox"> <span>Abrir esta janela quando chegar pedido</span></label>
+        <label class="check"><input id="reprintEdited" type="checkbox"> <span>Imprimir de novo quando o pedido for editado <small class="muted">(sai marcado ALTERADO)</small></span></label>
+        <label class="check"><input id="autostart" type="checkbox"> <span>Abrir sozinha quando ligar o computador</span></label>
+
+        <div class="row">
+          <button id="testBtn" type="button" class="secondary block">Imprimir teste</button>
+          <button id="soundBtn" type="button" class="secondary block">Testar som</button>
         </div>
-      </div>
-
-      <label class="check"><input id="reprintEdited" type="checkbox"> <span>Imprimir de novo quando o pedido for editado <small class="muted">(sai marcado ALTERADO)</small></span></label>
-      <label class="check"><input id="autostart" type="checkbox"> <span>Abrir sozinha quando ligar o computador</span></label>
-
-      <button id="testBtn" type="button" class="secondary block">Imprimir comanda de teste</button>
+      </details>
     </section>
 
-    <p class="foot muted"><small>Pode fechar esta janela: a impressora continua ligada perto do relógio.<br>
+    <p class="foot muted"><small>Pode fechar esta janela: o programa continua ligado perto do relógio.<br>
       Conta: <span id="email2"></span> · <button id="logoutBtn" type="button" class="link">sair da conta</button> · v<span id="version"></span></small></p>
   </div>
 
 <script>
 const $ = (id) => document.getElementById(id)
 let printersLoaded = false
+let current = null
 
-function fmtTime(iso) { return iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '' }
+const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
+const money = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const STATUS = { novo: 'Novo', preparando: 'Preparando', pronto: 'Pronto' }
+const PRINT = {
+  impresso: (o) => `✓ Impresso às ${fmtTime(o.printedAt)}`,
+  aguardando: () => 'Imprime quando aceitar',
+  imprimindo: () => 'Imprimindo...',
+  erro: (o) => `✗ Não imprimiu (${o.printErr})`,
+  pulado: () => 'Não impresso (já tinha chegado)',
+  nao: () => '',
+}
 
-async function loadPrinters(current) {
+// ---------------- som: bipe gerado aqui, sem arquivo ----------------
+let ctx
+function beep() {
+  try {
+    ctx ??= new AudioContext()
+    const t = ctx.currentTime
+    ;[0, 0.28, 0.56].forEach((d, i) => {
+      const o = ctx.createOscillator()
+      const g = ctx.createGain()
+      o.type = 'square'
+      o.frequency.value = i === 2 ? 1320 : 990
+      g.gain.setValueAtTime(0.0001, t + d)
+      g.gain.exponentialRampToValueAtTime(0.25, t + d + 0.02)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.22)
+      o.connect(g).connect(ctx.destination)
+      o.start(t + d)
+      o.stop(t + d + 0.24)
+    })
+  } catch { /* sem som */ }
+}
+// Toca a cada 12s enquanto tiver pedido esperando aceitar.
+setInterval(() => {
+  if (current?.settings.sound && current.orders.some((o) => o.status === 'novo')) beep()
+}, 12000)
+window.gg.onRing(() => { if (current?.settings.sound) beep() })
+
+// ---------------- impressoras ----------------
+async function loadPrinters(sel) {
   const list = await window.gg.printers()
-  const sel = $('printer')
+  const box = $('printer')
   const def = list.find((p) => p.isDefault)
-  sel.innerHTML = ''
-  const o0 = document.createElement('option')
-  o0.value = ''
-  o0.textContent = `Padrão do Windows${def ? ` (${def.label})` : ''}`
-  sel.appendChild(o0)
-  for (const p of list) {
-    const o = document.createElement('option')
-    o.value = p.name
-    o.textContent = p.label
-    sel.appendChild(o)
-  }
-  sel.value = current || ''
+  box.innerHTML = ''
+  const add = (value, text) => { const o = document.createElement('option'); o.value = value; o.textContent = text; box.appendChild(o) }
+  add('', `Padrão do Windows${def ? ` (${def.label})` : ''}`)
+  for (const p of list) add(p.name, p.label)
+  add('__tela__', 'Sem impressora: mostrar a comanda na tela')
+  box.value = sel || ''
   printersLoaded = true
 }
 
+// ---------------- pedidos ----------------
+function renderOrders(s) {
+  const list = s.orders
+  $('count').textContent = list.length ? `${list.length}` : ''
+  if (!list.length) {
+    $('orders').innerHTML = '<div class="card empty">Nenhum pedido em aberto. Quando chegar, aparece aqui.</div>'
+    return
+  }
+  $('orders').innerHTML = list.map((o) => `
+    <div class="card order ${o.status === 'novo' ? 'new' : ''}">
+      <div class="o-head">
+        <strong>#${esc(o.number)} · ${esc(o.customer)}</strong>
+        <span class="badge b-${o.status}">${esc(STATUS[o.status] ?? o.status)}</span>
+      </div>
+      <p class="o-items">${esc(o.items)}</p>
+      <small class="muted">${fmtTime(o.created_at)} · ${o.mode === 'entrega' ? 'Entrega' : 'Retirada'} · <strong style="color:var(--text)">${money(o.total)}</strong></small>
+      <div class="o-foot">
+        <small class="p-${o.print}">${esc(PRINT[o.print](o))}</small>
+        <div class="o-btns">
+          ${o.status === 'novo' ? `<button class="small danger" data-act="reject" data-id="${o.id}" data-n="${esc(o.number)}">Recusar</button>
+            <button class="small ok" data-act="accept" data-id="${o.id}">Aceitar</button>` : ''}
+          <button class="small secondary" data-act="print" data-id="${o.id}">Imprimir</button>
+        </div>
+      </div>
+    </div>`).join('')
+}
+
+$('orders').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-act]')
+  if (!b) return
+  const { act, id, n } = b.dataset
+  if (act === 'reject' && !confirm(`Recusar o pedido #${n}? Ele fica como cancelado.`)) return
+  b.disabled = true
+  const r = await (act === 'accept' ? window.gg.accept(id) : act === 'reject' ? window.gg.reject(id) : window.gg.printOrder(id))
+  b.disabled = false
+  if (r?.error) alert(r.error)
+})
+
+// ---------------- tela ----------------
 function render(s) {
+  current = s
   $('loading').hidden = s.screen !== 'loading'
   $('login').hidden = s.screen !== 'login'
   $('ok').hidden = s.screen !== 'ok'
@@ -125,22 +236,28 @@ function render(s) {
   $('status').classList.toggle('bad', bad)
   $('statusTitle').textContent = bad ? s.error : `Ligada · ${s.business}`
   const parts = []
-  if (s.lastCheck) parts.push(`Conferiu pedidos às ${fmtTime(s.lastCheck)}`)
+  if (s.lastCheck) parts.push(`conferiu às ${new Date(s.lastCheck).toLocaleTimeString('pt-BR')}`)
   if (s.lastPrinted) parts.push(`último impresso: #${s.lastPrinted.number}${s.lastPrinted.edited ? ' (alterado)' : ''} às ${fmtTime(s.lastPrinted.at)}`)
   $('statusText').textContent = parts.join(' · ') || 'Conferindo pedidos a cada 5 segundos.'
+  $('kindWarning').hidden = !s.kindWarning
+  $('kindWarning').textContent = s.kindWarning
+  $('update').hidden = !s.update
+  $('updateText').textContent = s.update
   $('printError').hidden = !s.printError
   $('printError').textContent = s.printError
   $('email2').textContent = s.email
   $('version').textContent = s.version
+  renderOrders(s)
+
   const st = s.settings
   $('trigger').value = st.trigger
   $('triggerHint').textContent = st.trigger === 'aceitar'
-    ? 'Sai quando o pedido passa pra "Preparando" no painel. Com o aceite automático ligado, sai assim que chega.'
-    : 'Sai todo pedido do site que chegar, mesmo antes de aceitar.'
+    ? 'Sai quando você aceita (aqui ou no painel). Com o aceite automático do painel ligado, sai assim que chega.'
+    : 'Sai todo pedido do site assim que chegar, mesmo antes de aceitar.'
+  $('printerHint').textContent = st.printer === '__tela__' ? 'Pra testar sem impressora: a comanda abre numa janelinha.' : ''
   $('paper').value = String(st.paper)
   $('copies').value = String(st.copies)
-  $('reprintEdited').checked = !!st.reprintEdited
-  $('autostart').checked = !!st.autostart
+  for (const k of ['sound', 'popup', 'reprintEdited', 'autostart']) $(k).checked = !!st[k]
   if (!printersLoaded) loadPrinters(st.printer)
   else if (document.activeElement !== $('printer')) $('printer').value = st.printer || ''
 }
@@ -160,17 +277,18 @@ $('login').addEventListener('submit', async (e) => {
 
 const save = async () => render(await window.gg.saveSettings({
   trigger: $('trigger').value, printer: $('printer').value, paper: Number($('paper').value),
-  copies: Number($('copies').value), reprintEdited: $('reprintEdited').checked, autostart: $('autostart').checked,
+  copies: Number($('copies').value), sound: $('sound').checked, popup: $('popup').checked,
+  reprintEdited: $('reprintEdited').checked, autostart: $('autostart').checked,
 }))
-for (const id of ['trigger', 'printer', 'paper', 'copies', 'reprintEdited', 'autostart']) $(id).addEventListener('change', save)
+for (const id of ['trigger', 'printer', 'paper', 'copies', 'sound', 'popup', 'reprintEdited', 'autostart']) $(id).addEventListener('change', save)
 
 $('testBtn').addEventListener('click', async () => {
   $('testBtn').disabled = true
-  $('testBtn').textContent = 'Imprimindo...'
   await window.gg.testPrint()
   $('testBtn').disabled = false
-  $('testBtn').textContent = 'Imprimir comanda de teste'
 })
+$('soundBtn').addEventListener('click', beep)
+$('updateBtn').addEventListener('click', () => window.gg.installUpdate())
 $('logoutBtn').addEventListener('click', () => window.gg.logout())
 
 window.gg.onState(render)
