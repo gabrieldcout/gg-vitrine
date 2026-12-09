@@ -21,6 +21,10 @@ const STYLE = `
   .total { font-size: 15px; }
   .notes { margin: 6px 0 0; white-space: pre-wrap; }
   .extra { margin: 0 0 3px 14px; font-size: 12px; }
+  .extra-note { margin: 1px 0 4px 14px; font-size: 14px; font-weight: bold; }
+  .obs { border: 2px solid #000; padding: 6px 8px; margin: 8px 0; }
+  .obs-title { display: block; font-size: 12px; font-weight: bold; letter-spacing: 1px; }
+  .obs-text { display: block; font-size: 16px; font-weight: bold; line-height: 1.3; white-space: pre-wrap; margin-top: 2px; }
   .foot { text-align: center; font-size: 11px; margin-top: 10px; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #ccc; vertical-align: top; }
@@ -97,7 +101,7 @@ export function printOrder(o, business, opts = {}) {
   const items = (o.order_items ?? []).map((i) =>
     `<div class="row"><span>${esc(i.qty)}x ${esc(i.name)}</span><strong>${esc(money(i.total))}</strong></div>` +
     (i.addons ?? []).map((a) => `<div class="extra">+ ${a.qty > 1 ? `${esc(a.qty)}x ` : ''}${esc(a.name)}</div>`).join('') +
-    (i.note ? `<div class="extra">Obs.: ${esc(i.note)}</div>` : '')).join('')
+    (i.note ? `<div class="extra-note">&gt;&gt; OBS: ${esc(i.note)}</div>` : '')).join('')
   const change = o.change_for ? ` · troco p/ ${esc(money(o.change_for))}` : ''
   printHtml(`Pedido #${o.number}`, `
     <div class="ticket">
@@ -108,6 +112,7 @@ export function printOrder(o, business, opts = {}) {
       ${opts.edited ? '<p class="sub"><strong>*** PEDIDO ALTERADO ***</strong></p>' : ''}
       ${o.source && o.source !== 'site' ? `<p class="sub"><strong>${esc(ORDER_SOURCES[o.source]?.label ?? o.source)}</strong></p>` : ''}
       <p class="sub">${esc(formatDate(o.created_at, tz))} às ${esc(formatTime(o.created_at, tz))}</p>
+      ${o.notes ? `<div class="obs"><span class="obs-title">OBSERVAÇÕES DO PEDIDO</span><span class="obs-text">${esc(o.notes)}</span></div>` : ''}
       <hr>
       <div class="row"><span>Cliente</span><strong>${esc(o.customer_name)}</strong></div>
       <div class="row"><span>Telefone</span><strong>${esc(o.phone)}</strong></div>
@@ -123,7 +128,6 @@ export function printOrder(o, business, opts = {}) {
       ${Number(o.card_fee) ? `<div class="row"><span>Acréscimo cartão</span><strong>${esc(money(o.card_fee))}</strong></div>` : ''}
       <div class="row total"><span>Total</span><strong>${esc(money(o.total))}</strong></div>
       <div class="row"><span>Pagamento</span><strong>${esc(o.payment)}${change}</strong></div>
-      ${o.notes ? `<hr><div><span>Observações</span><p class="notes">${esc(o.notes)}</p></div>` : ''}
       <p class="foot">Impresso em ${esc(new Date().toLocaleString('pt-BR', { timeZone: tz }))}</p>
     </div>`)
 }

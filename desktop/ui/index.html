@@ -40,6 +40,10 @@
   @keyframes pulse { 50% { box-shadow: 0 0 2px rgba(251, 191, 36, 0.1); } }
   .o-head { display: flex; justify-content: space-between; gap: 8px; }
   .o-items { margin: 3px 0 0; color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .o-obs { margin: 8px 0 4px; padding: 8px 10px; border-radius: 10px; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.55); }
+  .o-obs small { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: var(--warn); }
+  .o-obs strong { display: block; font-size: 1rem; color: #fff7d6; white-space: pre-wrap; }
+  .o-inote { font-size: 0.88rem; font-weight: 700; color: var(--warn); margin: 2px 0; }
   .o-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
   .o-btns { display: flex; gap: 6px; }
   .badge { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); color: #cbd5e1; white-space: nowrap; }
@@ -207,6 +211,8 @@ function renderOrders(s) {
         <span class="badge b-${o.status}">${esc(STATUS[o.status] ?? o.status)}</span>
       </div>
       <p class="o-items">${esc(o.items)}</p>
+      ${o.notes ? `<div class="o-obs"><small>OBSERVAÇÕES</small><strong>${esc(o.notes)}</strong></div>` : ''}
+      ${o.itemNotes.map((n) => `<div class="o-inote">Obs. ${esc(n)}</div>`).join('')}
       <small class="muted">${fmtTime(o.created_at)} · ${o.mode === 'entrega' ? 'Entrega' : 'Retirada'} · <strong style="color:var(--text)">${money(o.total)}</strong></small>
       <div class="o-foot">
         <small class="p-${o.print}">${esc(PRINT[o.print](o))}</small>

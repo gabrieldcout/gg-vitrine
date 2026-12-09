@@ -106,6 +106,8 @@ function view(o) {
     id: o.id, number: o.number, customer: o.customer_name, total: Number(o.total), status: o.status,
     mode: o.mode, created_at: o.created_at, source: o.source ?? 'site',
     items: (o.order_items ?? []).map((i) => `${i.qty}x ${i.name}`).join(', '),
+    notes: o.notes ?? '',
+    itemNotes: (o.order_items ?? []).filter((i) => i.note).map((i) => `${i.name}: ${i.note}`),
     print, printedAt: rec?.printedAt ?? null, printErr: rec?.err ?? '',
   }
 }

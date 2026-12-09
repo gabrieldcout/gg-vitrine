@@ -338,11 +338,12 @@ function customerLink(o) {
         <span :class="['badge', STATUS[o.status].badge]">{{ STATUS[o.status].label }}</span>
       </div>
       <small>{{ formatDate(o.created_at, tz, { day: '2-digit', month: '2-digit' }) }} às {{ formatTime(o.created_at, tz) }}</small>
+      <div v-if="o.notes" class="order-obs"><Icon name="clipboard" /><div><small>Observações do pedido</small><strong>{{ o.notes }}</strong></div></div>
 
       <ul class="items">
         <li v-for="(i, n) in o.order_items" :key="n"><strong>{{ i.qty }}x</strong> {{ i.name }} <span class="muted">{{ money(i.total) }}</span>
           <small v-if="i.addons?.length" class="item-extra">+ {{ i.addons.map((a) => (a.qty > 1 ? `${a.qty}x ${a.name}` : a.name)).join(', ') }}</small>
-          <small v-if="i.note" class="item-extra">Obs.: {{ i.note }}</small>
+          <small v-if="i.note" class="item-note">Obs.: {{ i.note }}</small>
         </li>
       </ul>
 
@@ -350,7 +351,6 @@ function customerLink(o) {
         <span><Icon :name="o.mode === 'entrega' ? 'truck' : 'bag'" />{{ o.mode === 'entrega' ? o.address : 'Retirada no local' }}</span>
         <span v-if="o.fee_pending" class="fee-pending"><Icon name="whatsapp" />Bairro fora da lista: combine a taxa de entrega com o cliente</span>
         <span><Icon name="card" />{{ o.payment }}<template v-if="o.change_for"> · troco p/ {{ money(o.change_for) }}</template></span>
-        <span v-if="o.notes"><Icon name="clipboard" />{{ o.notes }}</span>
         <span v-if="waState(o) === 'ok'" class="wa-ok"><Icon name="whatsapp" />Cliente abriu o WhatsApp com o pedido</span>
         <span v-else-if="waState(o) === 'missing'" class="wa-missing">
           <Icon name="whatsapp" />Cliente não abriu o WhatsApp. Confirme o pedido pelo botão "Avisar cliente".
@@ -415,5 +415,11 @@ function customerLink(o) {
 .meta .wa-missing { color: #fbbf24; font-weight: 600; }
 .meta .wa-missing svg { color: #fbbf24; }
 .order-settings .print-link { color: inherit; text-decoration: none; align-items: center; }
+.order-obs { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px;
+  background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.55); color: #fde68a; }
+.order-obs svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; color: #fbbf24; }
+.order-obs small { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #fbbf24; }
+.order-obs strong { display: block; font-size: 1.02rem; line-height: 1.35; white-space: pre-wrap; color: #fff7d6; }
+.item-note { display: block; padding-left: 22px; font-size: 0.9rem; font-weight: 700; color: #fbbf24; }
 .item-extra { display: block; color: var(--silver); font-size: 0.85rem; padding-left: 22px; }
 </style>

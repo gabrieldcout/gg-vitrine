@@ -26,6 +26,10 @@ function style(paper) {
   .total { font-size: 1.2em; font-weight: bold; }
   .notes { margin: 3px 0 0; white-space: pre-wrap; }
   .extra { margin: 0 0 2px 10px; }
+  .extra-note { margin: 1px 0 4px 10px; font-size: 1.12em; font-weight: bold; }
+  .obs { border: 2px solid #000; padding: 1.5mm 2mm; margin: 6px 0; }
+  .obs-title { display: block; font-size: 0.9em; font-weight: bold; letter-spacing: 1px; }
+  .obs-text { display: block; font-size: 1.3em; font-weight: bold; line-height: 1.3; white-space: pre-wrap; margin-top: 2px; }
   .foot { text-align: center; font-size: 0.85em; margin-top: 8px; }`
 }
 
@@ -34,7 +38,7 @@ function renderTicket(o, business, { edited = false, paper = 80 } = {}) {
   const items = (o.order_items ?? []).map((i) =>
     `<div class="row item"><span>${esc(i.qty)}x ${esc(i.name)}</span><strong>${esc(money(i.total))}</strong></div>` +
     (i.addons ?? []).map((a) => `<div class="extra">+ ${a.qty > 1 ? `${esc(a.qty)}x ` : ''}${esc(a.name)}</div>`).join('') +
-    (i.note ? `<div class="extra">Obs.: ${esc(i.note)}</div>` : '')).join('')
+    (i.note ? `<div class="extra-note">&gt;&gt; OBS: ${esc(i.note)}</div>` : '')).join('')
   const change = o.change_for ? ` · troco p/ ${esc(money(o.change_for))}` : ''
   const body = `
     <h1>${esc(business.name)}</h1>
@@ -44,6 +48,7 @@ function renderTicket(o, business, { edited = false, paper = 80 } = {}) {
     ${edited ? '<p class="alt">*** PEDIDO ALTERADO ***</p>' : ''}
     ${o.source && o.source !== 'site' ? `<p class="sub"><strong>${esc(SOURCES[o.source] ?? o.source)}</strong></p>` : ''}
     <p class="sub">${esc(date(o.created_at, tz))} às ${esc(time(o.created_at, tz))}</p>
+    ${o.notes ? `<div class="obs"><span class="obs-title">OBSERVAÇÕES DO PEDIDO</span><span class="obs-text">${esc(o.notes)}</span></div>` : ''}
     <hr>
     <div class="row"><span>Cliente</span><strong>${esc(o.customer_name)}</strong></div>
     ${o.phone ? `<div class="row"><span>Telefone</span><strong>${esc(o.phone)}</strong></div>` : ''}
@@ -59,7 +64,6 @@ function renderTicket(o, business, { edited = false, paper = 80 } = {}) {
     ${Number(o.card_fee) ? `<div class="row"><span>Acréscimo cartão</span><strong>${esc(money(o.card_fee))}</strong></div>` : ''}
     <div class="row total"><span>Total</span><strong>${esc(money(o.total))}</strong></div>
     <div class="row"><span>Pagamento</span><strong>${esc(o.payment)}${change}</strong></div>
-    ${o.notes ? `<hr><div><strong>Observações</strong><p class="notes">${esc(o.notes)}</p></div>` : ''}
     <p class="foot">Impresso em ${esc(new Date().toLocaleString('pt-BR', { timeZone: tz }))}</p>`
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>${style(paper)}</style></head><body>${body}</body></html>`
 }
