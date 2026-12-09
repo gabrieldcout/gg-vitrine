@@ -125,7 +125,7 @@ function handleNew(list) {
 const hasNew = ref(false)
 
 const STATUS = {
-  novo: { label: 'Novo', badge: 'yellow', next: 'preparando', action: 'Começar a preparar' },
+  novo: { label: 'Novo', badge: 'yellow', next: 'preparando', action: 'Aceitar pedido' },
   preparando: { label: 'Preparando', badge: 'blue', next: 'pronto', action: 'Marcar como pronto' },
   pronto: { label: 'Pronto', badge: 'green', next: 'entregue', action: 'Marcar como entregue' },
   entregue: { label: 'Entregue', badge: '' },
@@ -239,7 +239,8 @@ function waState(o) {
 
 // Confirma antes de cancelar: o botão fica do lado dos outros e é fácil tocar sem querer.
 async function cancelOrder(o) {
-  if (!await ask(`Tem certeza que deseja cancelar o pedido #${o.number} de ${o.customer_name}?`)) return
+  const verb = o.status === 'novo' ? 'recusar' : 'cancelar'
+  if (!await ask(`Tem certeza que deseja ${verb} o pedido #${o.number} de ${o.customer_name}?`)) return
   setStatus(o, 'cancelado')
 }
 
@@ -374,7 +375,7 @@ function customerLink(o) {
             <Icon name="whatsapp" style="width: 15px; height: 15px" />Avisar cliente
           </a>
           <button v-if="STATUS[o.status].next" class="btn small" @click="setStatus(o, STATUS[o.status].next)">{{ STATUS[o.status].action }}</button>
-          <button v-if="['novo', 'preparando'].includes(o.status)" class="btn small danger" @click="cancelOrder(o)">Cancelar</button>
+          <button v-if="['novo', 'preparando'].includes(o.status)" class="btn small danger" @click="cancelOrder(o)">{{ o.status === 'novo' ? 'Recusar' : 'Cancelar' }}</button>
         </div>
       </div>
     </div>
