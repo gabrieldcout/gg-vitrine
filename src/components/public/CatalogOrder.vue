@@ -724,6 +724,13 @@ function scrollTo(id) {
               <button type="button" :class="{ on: form.mode === 'retirada' }" @click="form.mode = 'retirada'"><Icon name="bag" />Retirar no local</button>
             </div>
           </template>
+
+          <!-- Sem escolher entrega ou retirada, o resto do pedido não aparece. -->
+          <div v-if="!form.mode" class="mode-locked">
+            <Icon name="ban" />
+            <span>Escolha <strong>Entrega</strong> ou <strong>Retirar no local</strong> acima pra continuar o pedido.</span>
+          </div>
+          <template v-else>
           <p v-if="form.mode === 'retirada' && business.address" class="muted" style="font-size: 0.88rem; margin-top: 10px">
             Retirada em: {{ business.address }}
           </p>
@@ -816,8 +823,9 @@ function scrollTo(id) {
             <Icon name="whatsapp" />
             <span><strong>Importante</strong>Depois de tocar em Fazer pedido, você vai precisar enviar o pedido no WhatsApp da loja pra ele ficar completo.</span>
           </div>
-          <button class="btn large block" :disabled="!canOrder || belowMinimum || busy">
-            <Icon name="whatsapp" style="width: 20px; height: 20px" />{{ busy ? 'Enviando...' : 'Fazer pedido' }}
+          </template>
+          <button class="btn large block" :disabled="!form.mode || !canOrder || belowMinimum || busy">
+            <Icon name="whatsapp" style="width: 20px; height: 20px" />{{ busy ? 'Enviando...' : !form.mode ? 'Escolha entrega ou retirada' : 'Fazer pedido' }}
           </button>
           <p v-if="!canOrder" class="muted" style="text-align: center; margin-top: 8px">{{ closedReason }}</p>
         </form>
@@ -933,6 +941,10 @@ function scrollTo(id) {
 @keyframes mode-pulse { 50% { box-shadow: 0 0 0 5px rgba(251, 191, 36, 0.18); } }
 .mode-alert.chosen { background: rgba(34, 197, 94, 0.1); border-color: rgba(34, 197, 94, 0.6); color: #bbf7d0; animation: none; }
 .mode-alert.chosen strong { color: #dcfce7; }
+.mode-locked { display: flex; gap: 10px; align-items: center; margin: 4px 0 16px; padding: 18px 16px; border-radius: 14px;
+  border: 1px dashed var(--border); color: var(--muted); font-size: 0.92rem; }
+.mode-locked svg { width: 20px; height: 20px; flex-shrink: 0; color: #fbbf24; }
+.mode-locked strong { color: var(--text); }
 .mode-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 1rem; padding: 12px; }
 .mode-tabs button svg { width: 18px; height: 18px; }
 .sheet .invalid { border-color: var(--danger) !important; box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18); }
