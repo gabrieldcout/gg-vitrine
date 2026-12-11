@@ -161,7 +161,9 @@ function loadSaved() {
 const saved = loadSaved()
 const form = ref({
   name: saved.name ?? '', phone: saved.phone ?? '',
-  mode: store.value.pickup_enabled ? 'retirada' : 'entrega',
+  // Loja com entrega e retirada: nenhuma vem marcada, o cliente tem que escolher
+  // (vindo marcado, muita gente que queria entrega esquecia de trocar).
+  mode: store.value.pickup_enabled && store.value.delivery_enabled ? '' : store.value.pickup_enabled ? 'retirada' : 'entrega',
   street: saved.street ?? '', number: saved.number ?? '', district: saved.district ?? '', reference: saved.reference ?? '',
   payment: 'pix', change: '', notes: '',
   zone: '',
@@ -405,6 +407,7 @@ const missingFields = computed(() => {
   const f = form.value
   const blank = (v) => !String(v ?? '').trim()
   const list = []
+  if (!f.mode) list.push({ key: 'mode', label: 'se é entrega ou retirada' })
   if (blank(f.name)) list.push({ key: 'name', label: 'seu nome' })
   if (String(f.phone ?? '').replace(/\D/g, '').length < 10) list.push({ key: 'phone', label: 'seu WhatsApp com DDD' })
   if (f.mode === 'entrega') {
@@ -709,10 +712,18 @@ function scrollTo(id) {
             <strong>{{ money(l.total) }}</strong>
           </div>
 
-          <div v-if="store.pickup_enabled && store.delivery_enabled" class="tabs" style="margin-top: 18px">
-            <button type="button" :class="{ on: form.mode === 'retirada' }" @click="form.mode = 'retirada'">Retirar no local</button>
-            <button type="button" :class="{ on: form.mode === 'entrega' }" @click="form.mode = 'entrega'">Entrega</button>
-          </div>
+          <template v-if="store.pickup_enabled && store.delivery_enabled">
+            <div class="mode-alert" :class="{ chosen: form.mode, invalid: isMissing('mode') }" role="note">
+              <span class="mode-alert-ico">⚠️</span>
+              <span v-if="!form.mode"><strong>ATENÇÃO: como você quer receber?</strong>Toque em <b>Entrega</b> pra receber em casa ou em <b>Retirar no local</b> pra buscar na loja.</span>
+              <span v-else-if="form.mode === 'entrega'"><strong>Você escolheu: ENTREGA</strong>A loja leva o pedido no endereço que você colocar abaixo.</span>
+              <span v-else><strong>Você escolheu: RETIRAR NO LOCAL</strong>Você vai buscar o pedido na loja. Quer receber em casa? Toque em <b>Entrega</b>.</span>
+            </div>
+            <div class="tabs mode-tabs" :class="{ invalid: isMissing('mode') }">
+              <button type="button" :class="{ on: form.mode === 'entrega' }" @click="form.mode = 'entrega'"><Icon name="truck" />Entrega</button>
+              <button type="button" :class="{ on: form.mode === 'retirada' }" @click="form.mode = 'retirada'"><Icon name="bag" />Retirar no local</button>
+            </div>
+          </template>
           <p v-if="form.mode === 'retirada' && business.address" class="muted" style="font-size: 0.88rem; margin-top: 10px">
             Retirada em: {{ business.address }}
           </p>
@@ -913,6 +924,17 @@ function scrollTo(id) {
 .picker-foot { position: sticky; bottom: calc(-22px - env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center;
   margin: 16px -18px calc(-22px - env(safe-area-inset-bottom)); padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
   background: #0a1426; border-top: 1px solid var(--border); }
+.mode-alert { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 10px; padding: 12px 14px; border-radius: 14px;
+  background: rgba(251, 191, 36, 0.14); border: 2px solid #fbbf24; color: #fde68a; font-size: 0.9rem; line-height: 1.4; }
+.mode-alert strong { display: block; font-size: 1rem; color: #fff7d6; margin-bottom: 2px; }
+.mode-alert b { color: #fff7d6; }
+.mode-alert-ico { font-size: 1.3rem; line-height: 1.2; }
+.mode-alert:not(.chosen) { animation: mode-pulse 1.6s ease-in-out infinite; }
+@keyframes mode-pulse { 50% { box-shadow: 0 0 0 5px rgba(251, 191, 36, 0.18); } }
+.mode-alert.chosen { background: rgba(34, 197, 94, 0.1); border-color: rgba(34, 197, 94, 0.6); color: #bbf7d0; animation: none; }
+.mode-alert.chosen strong { color: #dcfce7; }
+.mode-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 1rem; padding: 12px; }
+.mode-tabs button svg { width: 18px; height: 18px; }
 .sheet .invalid { border-color: var(--danger) !important; box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18); }
 .missing-alert { border-color: rgba(248, 113, 113, 0.55); background: rgba(248, 113, 113, 0.1); }
 .missing-alert svg, .missing-alert strong { color: #fca5a5; }
