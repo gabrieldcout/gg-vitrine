@@ -44,6 +44,9 @@
   .o-obs small { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: var(--warn); }
   .o-obs strong { display: block; font-size: 1rem; color: #fff7d6; white-space: pre-wrap; }
   .o-inote { font-size: 0.88rem; font-weight: 700; color: var(--warn); margin: 2px 0; }
+  .adj { margin-top: 6px; }
+  .stepper { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .stepper span { min-width: 70px; text-align: center; font-weight: 700; }
   .o-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
   .o-btns { display: flex; gap: 6px; }
   .badge { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); color: #cbd5e1; white-space: nowrap; }
@@ -121,6 +124,28 @@
             <select id="copies"><option value="1">1 via</option><option value="2">2 vias</option><option value="3">3 vias</option></select>
           </div>
         </div>
+
+        <label>Posição da comanda no papel</label>
+        <small class="muted">Saiu cortada de um lado? Ajuste aqui e imprima o teste de novo.</small>
+        <div class="row adj">
+          <div>
+            <small class="muted">Mover pros lados</small>
+            <div class="stepper">
+              <button type="button" class="secondary small" data-step="shift" data-d="-1">◀</button>
+              <span id="shiftLabel"></span>
+              <button type="button" class="secondary small" data-step="shift" data-d="1">▶</button>
+            </div>
+          </div>
+          <div>
+            <small class="muted">Largura do texto</small>
+            <div class="stepper">
+              <button type="button" class="secondary small" data-step="width" data-d="-2">−</button>
+              <span id="widthLabel"></span>
+              <button type="button" class="secondary small" data-step="width" data-d="2">+</button>
+            </div>
+          </div>
+        </div>
+        <button id="adjReset" type="button" class="link" style="margin-top:6px">voltar ao padrão</button>
 
         <label class="check"><input id="sound" type="checkbox"> <span>Tocar som quando chegar pedido <small class="muted">(toca até aceitar)</small></span></label>
         <label class="check"><input id="popup" type="checkbox"> <span>Abrir esta janela quando chegar pedido</span></label>
@@ -272,6 +297,9 @@ function render(s) {
   $('printerHint').textContent = st.printer === '__tela__' ? 'Pra testar sem impressora: a comanda abre numa janelinha.' : ''
   $('paper').value = String(st.paper)
   $('copies').value = String(st.copies)
+  const sh = Number(st.shift) || 0
+  $('shiftLabel').textContent = sh === 0 ? 'centro' : sh > 0 ? `${sh} mm ▶` : `◀ ${-sh} mm`
+  $('widthLabel').textContent = `${Number(st.width) || defWidth(st.paper)} mm`
   for (const k of ['sound', 'popup', 'reprintEdited', 'autostart']) $(k).checked = !!st[k]
   if (!printersLoaded) loadPrinters(st.printer)
   else if (document.activeElement !== $('printer')) $('printer').value = st.printer || ''
@@ -295,12 +323,25 @@ const save = async () => render(await window.gg.saveSettings({
   copies: Number($('copies').value), sound: $('sound').checked, popup: $('popup').checked,
   reprintEdited: $('reprintEdited').checked, autostart: $('autostart').checked,
 }))
+$('paper').addEventListener('change', () => window.gg.saveSettings({ width: 0 }))
 for (const id of ['trigger', 'printer', 'paper', 'copies', 'sound', 'popup', 'reprintEdited', 'autostart']) $(id).addEventListener('change', save)
 
 $('autoAccept').addEventListener('change', async (e) => {
   const r = await window.gg.setAutoAccept(e.target.checked)
   if (r?.error) { alert(r.error); e.target.checked = !e.target.checked }
 })
+const defWidth = (paper) => (Number(paper) === 58 ? 48 : 72)
+document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', async () => {
+  const st = current.settings
+  const d = Number(b.dataset.d)
+  if (b.dataset.step === 'shift') {
+    render(await window.gg.saveSettings({ shift: Math.max(-10, Math.min(15, (Number(st.shift) || 0) + d)) }))
+  } else {
+    const w = (Number(st.width) || defWidth(st.paper)) + d
+    render(await window.gg.saveSettings({ width: Math.max(40, Math.min(80, w)) }))
+  }
+}))
+$('adjReset').addEventListener('click', async () => render(await window.gg.saveSettings({ shift: 0, width: 0 })))
 $('testBtn').addEventListener('click', async () => {
   $('testBtn').disabled = true
   await window.gg.testPrint()

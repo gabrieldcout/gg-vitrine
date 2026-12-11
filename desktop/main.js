@@ -53,7 +53,7 @@ const authStorage = {
 
 // ---------------------------------------------------------------- estado
 const DEFAULTS = {
-  printer: '', paper: 80, copies: 1, trigger: 'aceitar', reprintEdited: true, autostart: true,
+  printer: '', paper: 80, copies: 1, shift: 0, width: 0, trigger: 'aceitar', reprintEdited: true, autostart: true,
   sound: true, popup: true,
 }
 let settings = DEFAULTS
@@ -124,7 +124,7 @@ function withTimeout(promise, ms) {
 }
 
 async function printOne(order, edited) {
-  const html = renderTicket(order, business ?? { name: 'GG Impressora' }, { edited, paper: settings.paper })
+  const html = renderTicket(order, business ?? { name: 'GG Impressora' }, { edited, paper: settings.paper, shift: settings.shift, width: settings.width })
   const url = 'data:text/html;charset=utf-8,' + encodeURIComponent(html)
   const rec = order.id ? (printed[order.id] ??= { at: Date.now(), fp: fingerprint(order) }) : null
   if (rec) rec.queued = true
@@ -155,7 +155,7 @@ async function printOne(order, edited) {
     await withTimeout(new Promise((resolve, reject) => {
       w.webContents.print({
         silent: true, printBackground: false, copies: Math.max(1, Number(settings.copies) || 1),
-        deviceName: settings.printer || undefined, margins: { marginType: 'none' },
+        deviceName: settings.printer || undefined, margins: { marginType: 'printableArea' },
       }, (ok, reason) => (ok ? resolve() : reject(new Error(reason || 'falha'))))
     }), PRINT_TIMEOUT_MS)
     markPrinted(order, rec, edited)

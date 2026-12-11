@@ -1,7 +1,7 @@
 {
   "name": "gg-impressora",
   "productName": "GG Impressora",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "Imprime a comanda dos pedidos da GG Vitrine sozinho, no computador do balcão.",
   "author": "G&G Soluções",
   "private": true,

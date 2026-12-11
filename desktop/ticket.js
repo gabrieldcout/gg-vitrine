@@ -9,12 +9,14 @@ const money = (v) => Number(v ?? 0).toLocaleString('pt-BR', { style: 'currency',
 const date = (iso, tz) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: tz })
 const time = (iso, tz) => new Date(iso).toLocaleTimeString('pt-BR', { timeZone: tz, hour: '2-digit', minute: '2-digit' })
 
-function style(paper) {
-  const w = paper === 58 ? 48 : 72   // área útil da bobina, em mm
+// shift: empurra a comanda pra direita (+) ou esquerda (−), em mm.
+// width: largura do texto em mm (0 = padrão da bobina).
+function style(paper, shift = 0, width = 0) {
+  const w = width || (paper === 58 ? 48 : 72)   // área útil da bobina, em mm
   return `
   * { box-sizing: border-box; }
   @page { margin: 0; }
-  body { margin: 0; padding: 2mm; width: ${w}mm; font: ${paper === 58 ? 11 : 12.5}px/1.35 Arial, Helvetica, sans-serif; color: #000; }
+  body { margin: 0 0 0 ${Math.max(0, shift)}mm; padding: 2mm; width: ${w}mm; position: relative; left: ${Math.min(0, shift)}mm; font: ${paper === 58 ? 11 : 12.5}px/1.35 Arial, Helvetica, sans-serif; color: #000; }
   h1 { font-size: 1.25em; margin: 0; text-align: center; }
   .big { font-size: 1.6em; }
   .sub { text-align: center; margin: 2px 0 0; }
@@ -33,7 +35,7 @@ function style(paper) {
   .foot { text-align: center; font-size: 0.85em; margin-top: 8px; }`
 }
 
-function renderTicket(o, business, { edited = false, paper = 80 } = {}) {
+function renderTicket(o, business, { edited = false, paper = 80, shift = 0, width = 0 } = {}) {
   const tz = business.timezone || 'America/Sao_Paulo'
   const items = (o.order_items ?? []).map((i) =>
     `<div class="row item"><span>${esc(i.qty)}x ${esc(i.name)}</span><strong>${esc(money(i.total))}</strong></div>` +
@@ -65,7 +67,7 @@ function renderTicket(o, business, { edited = false, paper = 80 } = {}) {
     <div class="row total"><span>Total</span><strong>${esc(money(o.total))}</strong></div>
     <div class="row"><span>Pagamento</span><strong>${esc(o.payment)}${change}</strong></div>
     <p class="foot">Impresso em ${esc(new Date().toLocaleString('pt-BR', { timeZone: tz }))}</p>`
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>${style(paper)}</style></head><body>${body}</body></html>`
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>${style(paper, Number(shift) || 0, Number(width) || 0)}</style></head><body>${body}</body></html>`
 }
 
 function testOrder() {
