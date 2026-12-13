@@ -105,7 +105,7 @@ function notify(o) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return
   try {
     const n = new Notification(`Pedido #${o.number} · ${o.customer_name}`, {
-      body: `${money(o.total)} · ${o.mode === 'entrega' ? 'Entrega' : 'Retirada'}`, tag: o.id,
+      body: `${money(o.total)} · ${o.mode === 'entrega' ? 'Entrega' : 'Retirada'}${notesOf(o).length ? ' · ⚠️ TEM OBSERVAÇÃO' : ''}`, tag: o.id,
     })
     n.onclick = () => { window.focus(); n.close() }
   } catch { /* sem notificação */ }
@@ -218,6 +218,22 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisible)
   wakeLock?.release().catch(() => {})
 })
+
+// Observações do pedido e dos itens, pro alerta (a loja às vezes não olha).
+function notesOf(o) {
+  const list = []
+  if (o.notes?.trim()) list.push(`• Pedido: ${o.notes.trim()}`)
+  for (const i of o.order_items ?? []) if (i.note?.trim()) list.push(`• ${i.name}: ${i.note.trim()}`)
+  return list
+}
+
+// Avançar o status: ao aceitar pedido com observação, mostra antes e pede o "li".
+async function advance(o) {
+  const notes = o.status === 'novo' ? notesOf(o) : []
+  if (notes.length && !await ask(`⚠️ ATENÇÃO: o cliente deixou observação no pedido #${o.number}\n\n${notes.join('\n')}`,
+    { confirmLabel: 'Li a observação, aceitar' })) return
+  setStatus(o, STATUS[o.status].next)
+}
 
 async function setStatus(o, status) {
   const { error: err } = await supabase.from('orders').update({ status }).eq('id', o.id)
@@ -335,7 +351,10 @@ function customerLink(o) {
     <div v-for="o in visible" :key="o.id" class="card order" :class="{ fresh: o.status === 'novo' }">
       <div class="spread">
         <h3 style="margin: 0">#{{ o.number }} · {{ o.customer_name }} <SourceBadge v-if="o.source && o.source !== 'site'" :source="o.source" /></h3>
-        <span :class="['badge', STATUS[o.status].badge]">{{ STATUS[o.status].label }}</span>
+        <span class="order-badges">
+          <span v-if="notesOf(o).length" class="badge obs-badge" title="O cliente deixou observação">⚠️ OBSERVAÇÃO</span>
+          <span :class="['badge', STATUS[o.status].badge]">{{ STATUS[o.status].label }}</span>
+        </span>
       </div>
       <small>{{ formatDate(o.created_at, tz, { day: '2-digit', month: '2-digit' }) }} às {{ formatTime(o.created_at, tz) }}</small>
       <div v-if="o.notes" class="order-obs"><Icon name="clipboard" /><div><small>Observações do pedido</small><strong>{{ o.notes }}</strong></div></div>
@@ -374,7 +393,7 @@ function customerLink(o) {
           <a v-if="customerLink(o)" class="btn small secondary" :href="customerLink(o)" target="_blank" rel="noopener">
             <Icon name="whatsapp" style="width: 15px; height: 15px" />Avisar cliente
           </a>
-          <button v-if="STATUS[o.status].next" class="btn small" @click="setStatus(o, STATUS[o.status].next)">{{ STATUS[o.status].action }}</button>
+          <button v-if="STATUS[o.status].next" class="btn small" @click="advance(o)">{{ STATUS[o.status].action }}</button>
           <button v-if="['novo', 'preparando'].includes(o.status)" class="btn small danger" @click="cancelOrder(o)">{{ o.status === 'novo' ? 'Recusar' : 'Cancelar' }}</button>
         </div>
       </div>
@@ -415,6 +434,9 @@ function customerLink(o) {
 .meta .wa-missing { color: #fbbf24; font-weight: 600; }
 .meta .wa-missing svg { color: #fbbf24; }
 .order-settings .print-link { color: inherit; text-decoration: none; align-items: center; }
+.order-badges { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.obs-badge { background: #fbbf24; color: #1a1200; font-weight: 800; animation: obs-blink 1.4s ease-in-out infinite; }
+@keyframes obs-blink { 50% { opacity: 0.55; } }
 .order-obs { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px;
   background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.55); color: #fde68a; }
 .order-obs svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; color: #fbbf24; }

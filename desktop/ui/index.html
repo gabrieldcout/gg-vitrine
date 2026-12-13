@@ -50,6 +50,8 @@
   .o-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
   .o-btns { display: flex; gap: 6px; }
   .badge { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); color: #cbd5e1; white-space: nowrap; }
+  .b-obs { background: #fbbf24; color: #1a1200; font-weight: 800; animation: blink 1.4s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: 0.55; } }
   .b-novo { background: rgba(251, 191, 36, 0.18); color: var(--warn); }
   .b-preparando { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
   .b-pronto { background: rgba(34, 197, 94, 0.18); color: #86efac; }
@@ -233,7 +235,7 @@ function renderOrders(s) {
     <div class="card order ${o.status === 'novo' ? 'new' : ''}">
       <div class="o-head">
         <strong>#${esc(o.number)} · ${esc(o.customer)}</strong>
-        <span class="badge b-${o.status}">${esc(STATUS[o.status] ?? o.status)}</span>
+        <span>${o.notes || o.itemNotes.length ? '<span class="badge b-obs">⚠️ OBSERVAÇÃO</span> ' : ''}<span class="badge b-${o.status}">${esc(STATUS[o.status] ?? o.status)}</span></span>
       </div>
       <p class="o-items">${esc(o.items)}</p>
       ${o.notes ? `<div class="o-obs"><small>OBSERVAÇÕES</small><strong>${esc(o.notes)}</strong></div>` : ''}
@@ -255,6 +257,12 @@ $('orders').addEventListener('click', async (e) => {
   if (!b) return
   const { act, id, n } = b.dataset
   if (act === 'reject' && !confirm(`Recusar o pedido #${n}? Ele fica como cancelado.`)) return
+  if (act === 'accept') {
+    // Pedido com observação: mostra antes de aceitar (a loja às vezes não olha).
+    const o = current.orders.find((x) => x.id === id)
+    const notes = [...(o?.notes ? [`• Pedido: ${o.notes}`] : []), ...(o?.itemNotes ?? []).map((t) => `• ${t}`)]
+    if (notes.length && !confirm(`⚠️ ATENÇÃO: o cliente deixou observação no pedido #${o.number}\n\n${notes.join('\n')}\n\nClique em OK pra confirmar que leu e aceitar.`)) return
+  }
   b.disabled = true
   const r = await (act === 'accept' ? window.gg.accept(id) : act === 'reject' ? window.gg.reject(id) : window.gg.printOrder(id))
   b.disabled = false

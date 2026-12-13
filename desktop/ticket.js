@@ -50,7 +50,7 @@ function renderTicket(o, business, { edited = false, paper = 80, shift = 0, widt
     ${edited ? '<p class="alt">*** PEDIDO ALTERADO ***</p>' : ''}
     ${o.source && o.source !== 'site' ? `<p class="sub"><strong>${esc(SOURCES[o.source] ?? o.source)}</strong></p>` : ''}
     <p class="sub">${esc(date(o.created_at, tz))} às ${esc(time(o.created_at, tz))}</p>
-    ${o.notes ? `<div class="obs"><span class="obs-title">OBSERVAÇÕES DO PEDIDO</span><span class="obs-text">${esc(o.notes)}</span></div>` : ''}
+    ${o.notes ? `<div class="obs"><span class="obs-title">⚠ ATENÇÃO · OBSERVAÇÃO DO CLIENTE</span><span class="obs-text">${esc(o.notes)}</span></div>` : ''}
     <hr>
     <div class="row"><span>Cliente</span><strong>${esc(o.customer_name)}</strong></div>
     ${o.phone ? `<div class="row"><span>Telefone</span><strong>${esc(o.phone)}</strong></div>` : ''}

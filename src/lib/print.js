@@ -112,7 +112,7 @@ export function printOrder(o, business, opts = {}) {
       ${opts.edited ? '<p class="sub"><strong>*** PEDIDO ALTERADO ***</strong></p>' : ''}
       ${o.source && o.source !== 'site' ? `<p class="sub"><strong>${esc(ORDER_SOURCES[o.source]?.label ?? o.source)}</strong></p>` : ''}
       <p class="sub">${esc(formatDate(o.created_at, tz))} às ${esc(formatTime(o.created_at, tz))}</p>
-      ${o.notes ? `<div class="obs"><span class="obs-title">OBSERVAÇÕES DO PEDIDO</span><span class="obs-text">${esc(o.notes)}</span></div>` : ''}
+      ${o.notes ? `<div class="obs"><span class="obs-title">⚠ ATENÇÃO · OBSERVAÇÃO DO CLIENTE</span><span class="obs-text">${esc(o.notes)}</span></div>` : ''}
       <hr>
       <div class="row"><span>Cliente</span><strong>${esc(o.customer_name)}</strong></div>
       <div class="row"><span>Telefone</span><strong>${esc(o.phone)}</strong></div>

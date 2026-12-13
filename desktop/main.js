@@ -247,7 +247,8 @@ function newOrders(list) {
   const last = list[list.length - 1]
   const money = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
   notify(list.length > 1 ? `${list.length} pedidos novos` : `Pedido novo #${last.number}`,
-    `${last.customer_name} · ${money(last.total)} · ${last.mode === 'entrega' ? 'Entrega' : 'Retirada'}`, showWindow)
+    `${last.customer_name} · ${money(last.total)} · ${last.mode === 'entrega' ? 'Entrega' : 'Retirada'}`
+      + (list.some((o) => o.notes?.trim() || (o.order_items ?? []).some((i) => i.note?.trim())) ? ' · ⚠️ TEM OBSERVAÇÃO' : ''), showWindow)
   if (settings.popup) {
     showWindow()
     win.flashFrame(true)
