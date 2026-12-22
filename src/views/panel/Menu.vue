@@ -87,10 +87,19 @@ function groupHint(g) {
   return max ? `O cliente pode escolher até ${max}` : 'O cliente escolhe quantos quiser'
 }
 
+// Quantidade limitada (migration 0039): quanto já foi vendido (aceito) e quanto resta.
+const hasStock = ref(false)
+const stock = ref({})
+
 async function load() {
   const bid = biz.business.id
   hasAddons.value = !(await supabase.from('menu_items').select('addon_groups').limit(1)).error
   hasFeatured.value = !(await supabase.from('menu_items').select('featured').limit(1)).error
+  hasStock.value = !(await supabase.from('menu_items').select('stock_limit').limit(1)).error
+  if (hasStock.value) {
+    const { data } = await supabase.rpc('menu_stock', { p_business: bid })
+    stock.value = data ?? {}
+  }
   categories.value = unwrap(await supabase.from('menu_categories').select('*')
     .eq('business_id', bid).order('sort_order').order('name'))
   items.value = unwrap(await supabase.from('menu_items').select('*')
@@ -139,7 +148,7 @@ async function moveCategory(index, delta) {
 
 // ---- Produtos ----
 function newItem(category) {
-  editing.value = { id: null, category_id: category.id, name: '', description: '', price: '', photo_url: null, available: true, addon_groups: [], featured: false }
+  editing.value = { id: null, category_id: category.id, name: '', description: '', price: '', photo_url: null, available: true, addon_groups: [], featured: false, stock_limit: '' }
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -149,13 +158,14 @@ function editItem(i) {
     id: g.id, name: g.name, min: Number(g.min) || 0, max: g.max ?? '', list: !!g.list,
     options: g.options.map((o) => ({ ...o })),
   }))
-  editing.value = { id, category_id, name, description, price, photo_url, available, addon_groups, featured: !!i.featured }
+  editing.value = { id, category_id, name, description, price, photo_url, available, addon_groups, featured: !!i.featured, stock_limit: i.stock_limit ?? '' }
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 async function saveItem() {
-  const { id, addon_groups, featured, ...fields } = editing.value
+  const { id, addon_groups, featured, stock_limit, ...fields } = editing.value
   const payload = { ...fields, price: Number(fields.price), business_id: biz.business.id }
+  if (hasStock.value) payload.stock_limit = stock_limit === '' || stock_limit == null ? null : Math.max(0, Math.floor(Number(stock_limit)))
   if (hasFeatured.value) payload.featured = featured
   if (hasAddons.value) {
     try { payload.addon_groups = cleanGroups(addon_groups) } catch (e) { error.value = e.message; return }
@@ -288,6 +298,13 @@ async function uploadPhoto(event) {
         </div>
       </div>
 
+      <div v-if="hasStock" class="field stock-field">
+        <label>Quantidade limitada <small>(opcional)</small></label>
+        <input v-model="editing.stock_limit" type="number" min="0" step="1" placeholder="Sem limite" />
+        <small class="muted">Ex.: encomendas. A vitrine mostra quantos restam e esgota sozinha. Conta só pedido aceito; recusado ou cancelado devolve.
+          <template v-if="editing.id && stock[editing.id]"> Já vendidos: <strong>{{ stock[editing.id].used }}</strong>.</template></small>
+      </div>
+
       <div class="spread">
         <div class="item-flags">
           <label><input v-model="editing.available" type="checkbox" /> {{ T.available }}</label>
@@ -343,6 +360,9 @@ async function uploadPhoto(event) {
         <span v-if="!i.available" class="badge red" style="margin-left: 6px">{{ T.offBadge }}</span>
         <span v-if="i.featured" class="badge yellow" style="margin-left: 6px">Destaque</span>
         <span v-if="i.addon_groups?.length" class="badge" style="margin-left: 6px">com adicionais</span>
+        <span v-if="stock[i.id]" class="badge" :class="stock[i.id].left > 0 ? 'yellow' : 'red'" style="margin-left: 6px">
+          {{ stock[i.id].left > 0 ? `Restam ${stock[i.id].left} de ${stock[i.id].limit}` : `Esgotou (${stock[i.id].used} de ${stock[i.id].limit})` }}
+        </span>
         <div class="muted desc">{{ i.description }}</div>
       </div>
       <strong class="price">{{ money(i.price) }}</strong>
@@ -372,6 +392,8 @@ async function uploadPhoto(event) {
 .thumb-busy { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; font-size: 0.62rem; background: rgba(0, 0, 0, 0.65); color: #fff; }
 .desc { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .price { white-space: nowrap; }
+.stock-field { max-width: 420px; }
+.stock-field input { max-width: 160px; }
 .addons { margin: 14px 0; padding: 14px; border-radius: 14px; border: 1px dashed var(--border); display: grid; gap: 12px; }
 .addons-head small { display: block; margin-top: 2px; }
 .addon-group { padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }

@@ -6,6 +6,7 @@ import { isOpenNow, nextOpening, hoursSummary } from '@/lib/store-hours'
 import { waLink } from '@/lib/whatsapp'
 import { track } from '@/lib/track'
 import Icon from '@/components/Icon.vue'
+import { toast } from '@/lib/toast'
 
 const props = defineProps({ business: { type: Object, required: true } })
 
@@ -19,7 +20,7 @@ const hasCoupons = computed(() => props.business.features.includes('cupons'))
 
 // Reavalia aberto/fechado a cada minuto, para quem deixa a página aberta.
 const tick = ref(0)
-const timer = setInterval(() => { tick.value++ }, 60000)
+const timer = setInterval(() => { tick.value++; loadStock() }, 60000)
 onUnmounted(() => clearInterval(timer))
 const openNow = computed(() => tick.value >= 0 && isOpenNow(store.value.hours, tz.value))
 const canOrder = computed(() => props.business.live && store.value.accepting_orders && openNow.value)
@@ -82,8 +83,31 @@ const cartCount = computed(() => cartLines.value.reduce((n, l) => n + l.qty, 0))
 const subtotal = computed(() => cartLines.value.reduce((s, l) => s + l.total, 0))
 const qtyOf = (item) => cartLines.value.filter((l) => l.id === item.id).reduce((n, l) => n + l.qty, 0)
 
+// ---------------- Quantidade limitada (ex.: encomendas) ----------------
+// O banco diz quanto resta de cada produto com limite; chegando a zero ele
+// esgota aqui (o banco também barra o pedido e o aceite que passarem do limite).
+async function loadStock() {
+  const { data, error: err } = await supabase.rpc('menu_stock', { p_business: props.business.id })
+  if (err || !data) return
+  for (const i of allItems.value) {
+    const st = data[i.id]
+    if (!st) continue
+    i.stock_left = st.left
+    if (st.left <= 0) i.available = false
+  }
+}
+loadStock()
+const hasStock = (i) => i.stock_left != null && i.available
+
 function bump(key, delta, line) {
   const cur = cart.value[key] ?? line
+  if (delta > 0) {
+    const item = allItems.value.find((i) => i.id === cur?.itemId)
+    if (item?.stock_left != null && qtyOf(item) + delta > item.stock_left) {
+      toast(item.stock_left > 0 ? `Só restam ${item.stock_left} de "${item.name}".` : `"${item.name}" esgotou.`)
+      return
+    }
+  }
   const qty = (cur?.qty ?? 0) + delta
   const next = { ...cart.value }
   if (qty > 0) next[key] = { ...cur, qty: Math.min(qty, 99) }
@@ -461,7 +485,7 @@ async function send() {
     p_zone: f.mode === 'entrega' && hasZones.value && !otherZone.value ? f.zone : null,
   })
   busy.value = false
-  if (err) { error.value = err.message; return }
+  if (err) { error.value = err.message; loadStock(); return }
   waSent.value = false
   waNudge.value = false
   placed.value = data
@@ -570,6 +594,9 @@ function scrollTo(id) {
             <p v-if="i.description" class="muted">{{ i.description }}</p>
             <div class="item-foot">
               <span class="price">{{ money(i.price) }}</span>
+              <span v-if="hasStock(i)" class="badge stock-left" :class="{ few: i.stock_left <= 10 }">
+                {{ i.stock_left <= 10 ? `Últimas ${i.stock_left}!` : `Restam ${i.stock_left}` }}
+              </span>
               <span v-if="!i.available" class="badge red">Esgotado</span>
               <template v-else-if="hasAddons(i)">
                 <button class="btn small" :disabled="!canOrder" @click="add(i)">
@@ -860,7 +887,7 @@ function scrollTo(id) {
 .item.off { opacity: 0.55; }
 .item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .item-text p { font-size: 0.87rem; margin: 4px 0 0; }
-.item-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 12px; }
+.item-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; margin-top: auto; padding-top: 12px; }
 .price { font-weight: 700; font-size: 1.05rem; }
 .item-photo { width: 110px; height: 110px; border-radius: 14px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border); }
 
@@ -932,6 +959,9 @@ function scrollTo(id) {
 .picker-foot { position: sticky; bottom: calc(-22px - env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center;
   margin: 16px -18px calc(-22px - env(safe-area-inset-bottom)); padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
   background: #0a1426; border-top: 1px solid var(--border); }
+.stock-left { background: rgba(251, 191, 36, 0.16); color: #fbbf24; font-weight: 700; }
+.stock-left.few { background: #fbbf24; color: #1a1200; animation: stock-pulse 1.4s ease-in-out infinite; }
+@keyframes stock-pulse { 50% { opacity: 0.6; } }
 .mode-alert { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 10px; padding: 12px 14px; border-radius: 14px;
   background: rgba(251, 191, 36, 0.14); border: 2px solid #fbbf24; color: #fde68a; font-size: 0.9rem; line-height: 1.4; }
 .mode-alert strong { display: block; font-size: 1rem; color: #fff7d6; margin-bottom: 2px; }
