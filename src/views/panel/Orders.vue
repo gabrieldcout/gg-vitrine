@@ -59,6 +59,16 @@ function toggleSound() { soundOn.value = !soundOn.value; setPref('gg-pedidos-som
 // Aceite automático: fica no banco (vale mesmo com o painel fechado). Só aparece
 // depois da migration 0022.
 const hasAutoAccept = computed(() => 'auto_accept' in biz.business)
+// Número do pedido pro cliente (migration 0040).
+const hasShowNumber = computed(() => 'show_order_number' in biz.business)
+async function toggleShowNumber() {
+  const value = !biz.business.show_order_number
+  const { error: err } = await supabase.from('businesses').update({ show_order_number: value }).eq('id', biz.business.id)
+  if (err) { error.value = err.message; return }
+  biz.business.show_order_number = value
+  toast(value ? 'O cliente volta a ver o número do pedido.' : 'O número do pedido agora só aparece pra você.')
+}
+
 async function toggleAutoAccept() {
   const value = !biz.business.auto_accept
   const { error: err } = await supabase.from('businesses').update({ auto_accept: value }).eq('id', biz.business.id)
@@ -299,6 +309,10 @@ function customerLink(o) {
     <label v-if="hasAutoAccept" class="opt">
       <input type="checkbox" :checked="biz.business.auto_accept" @change="toggleAutoAccept" />
       <span><strong>Aceitar pedidos automaticamente</strong><small>Pedido do site já chega como "Preparando". Vale mesmo com o painel fechado.</small></span>
+    </label>
+    <label v-if="hasShowNumber" class="opt">
+      <input type="checkbox" :checked="biz.business.show_order_number" @change="toggleShowNumber" />
+      <span><strong>Mostrar o número do pedido pro cliente</strong><small>Desligado, o cliente não vê "Pedido #326" na vitrine nem no WhatsApp. Você continua vendo aqui e na comanda.</small></span>
     </label>
     <label class="opt">
       <input type="checkbox" :checked="soundOn" @change="toggleSound" />

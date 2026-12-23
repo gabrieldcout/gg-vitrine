@@ -97,6 +97,12 @@ async function loadStock() {
   }
 }
 loadStock()
+
+// Número do pedido pro cliente (a loja pode esconder; migration 0040).
+const showNumber = ref(true)
+supabase.rpc('vitrine_prefs', { p_business: props.business.id })
+  .then(({ data }) => { if (data && data.show_order_number === false) showNumber.value = false }, () => {})
+const orderRef = (n) => (showNumber.value ? ` #${n}` : '')
 const hasStock = (i) => i.stock_left != null && i.available
 
 function bump(key, delta, line) {
@@ -286,7 +292,7 @@ function buildMessage(order) {
   const delivery = f.mode === 'entrega'
   const lines = [
     `👋 Pedido feito pela vitrine: ${location.host}/${props.business.slug}`,
-    `*Pedido #${order.number}*`,
+    `*Pedido${orderRef(order.number)}*`,
     `🗓️ ${day} ⏰ ${hour}`,
     '',
     `*Tipo de serviço: ${delivery ? 'Delivery' : 'Retirada no local'}*`,
@@ -463,7 +469,7 @@ async function send() {
   }
   const last = readLast()
   if (last && last.sig === cartSignature() &&
-      !confirm(`Você já fez um pedido igual a esse (#${last.number}) às ${timeOf(last.at)}.
+      !confirm(`Você já fez um pedido igual a esse${showNumber.value ? ` (#${last.number})` : ''} às ${timeOf(last.at)}.
 
 ` +
         'Se ainda não mandou no WhatsApp, é só mandar aquele. Quer fazer outro pedido mesmo assim?')) {
@@ -520,7 +526,7 @@ function scrollTo(id) {
   <div :style="{ paddingBottom: cartCount ? '90px' : '0' }">
     <div v-if="lastOrder && !lastDismissed" class="last-order">
       <div class="last-order-text">
-        <strong>Você já fez o pedido #{{ lastOrder.number }} às {{ timeOf(lastOrder.at) }} ({{ money(lastOrder.total) }})</strong>
+        <strong>Você já fez o pedido{{ orderRef(lastOrder.number) }} às {{ timeOf(lastOrder.at) }} ({{ money(lastOrder.total) }})</strong>
         <small>A loja já recebeu. Se ainda não mandou a mensagem no WhatsApp, toque abaixo.</small>
       </div>
       <div class="last-order-actions">
@@ -696,7 +702,7 @@ function scrollTo(id) {
       <div class="sheet">
         <div v-if="placed" class="done">
           <div class="done-icon"><Icon name="check" /></div>
-          <h2 class="gradient-text">Pedido #{{ placed.number }} anotado!</h2>
+          <h2 class="gradient-text">Pedido{{ orderRef(placed.number) }} anotado!</h2>
           <p><strong>Total: {{ money(placed.total) }}</strong></p>
           <p v-if="placed.fee_pending" class="muted">A taxa de entrega do seu bairro será informada pela loja no WhatsApp.</p>
           <div v-if="showPix" class="pix-box">
