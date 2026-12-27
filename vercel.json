@@ -2,6 +2,6 @@
   "rewrites": [
     { "source": "/og/:path*", "destination": "/api/og-image?path=:path*" },
     { "source": "/:slug([^/.]+)", "destination": "/api/vitrine?slug=:slug" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ]
 }

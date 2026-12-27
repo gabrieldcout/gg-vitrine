@@ -74,4 +74,11 @@ router.beforeEach(async (to) => {
 
 router.afterEach((to) => syncManifest(to.path))
 
+// Tela que não carregou porque o site foi atualizado: recarrega uma vez.
+router.onError((err) => {
+  if (/dynamically imported module|Importing a module script failed|Failed to fetch|Unable to preload CSS/i.test(String(err?.message))) {
+    window.dispatchEvent(new Event('vite:preloadError'))
+  }
+})
+
 export default router
