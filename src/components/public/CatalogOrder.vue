@@ -22,7 +22,12 @@ const hasCoupons = computed(() => props.business.features.includes('cupons'))
 const tick = ref(0)
 const timer = setInterval(() => { tick.value++; loadStock() }, 60000)
 onUnmounted(() => clearInterval(timer))
-const openNow = computed(() => tick.value >= 0 && isOpenNow(store.value.hours, tz.value))
+// Loja online 24h (vitrine_prefs, migration 0041). Enquanto carrega, uma loja sem
+// horário que o banco disse estar aberta já conta como aberta.
+const alwaysOpen = ref(false)
+const openNow = computed(() => tick.value >= 0 && (alwaysOpen.value
+  || (store.value.open_now && !store.value.hours?.length)
+  || isOpenNow(store.value.hours, tz.value)))
 const canOrder = computed(() => props.business.live && store.value.accepting_orders && openNow.value)
 const closedReason = computed(() => {
   if (!props.business.live) return 'Esta loja não está recebendo pedidos online no momento.'
@@ -34,7 +39,7 @@ const closedReason = computed(() => {
   return ''
 })
 // Só mostra a lista se a loja tiver algum horário; o dia de hoje fica destacado.
-const schedule = computed(() => (store.value.hours?.length ? hoursSummary(store.value.hours) : []))
+const schedule = computed(() => (!alwaysOpen.value && store.value.hours?.length ? hoursSummary(store.value.hours) : []))
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const todayWeekday = computed(() => (tick.value, DOW.indexOf(new Date().toLocaleDateString('en-US', { weekday: 'short', timeZone: tz.value }))))
 // Taxa por bairro: com bairros cadastrados, o cliente escolhe numa lista.
@@ -101,7 +106,10 @@ loadStock()
 // Número do pedido pro cliente (a loja pode esconder; migration 0040).
 const showNumber = ref(true)
 supabase.rpc('vitrine_prefs', { p_business: props.business.id })
-  .then(({ data }) => { if (data && data.show_order_number === false) showNumber.value = false }, () => {})
+  .then(({ data }) => {
+    if (data && data.show_order_number === false) showNumber.value = false
+    if (data?.always_open) alwaysOpen.value = true
+  }, () => {})
 const orderRef = (n) => (showNumber.value ? ` #${n}` : '')
 const hasStock = (i) => i.stock_left != null && i.available
 

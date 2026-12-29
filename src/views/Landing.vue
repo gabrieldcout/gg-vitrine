@@ -2,7 +2,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { money } from '@/lib/format'
-import { CATEGORIES, APP_NAME, APP_DOMAIN, APP_SLOGAN, SUPPORT_WHATSAPP } from '@/config/brand'
+import { CATEGORIES, APP_NAME, APP_DOMAIN, APP_SLOGAN, SUPPORT_WHATSAPP, SHOP_PLAN_ID } from '@/config/brand'
 import { waLink } from '@/lib/whatsapp'
 import AppLogo from '@/components/AppLogo.vue'
 import Icon from '@/components/Icon.vue'
@@ -11,6 +11,7 @@ import PanelTour from '@/components/landing/PanelTour.vue'
 
 const contactLink = waLink(SUPPORT_WHATSAPP, `Olá! Quero saber mais sobre o ${APP_NAME}.`)
 const plans = ref([])
+const shopPlan = ref(null)   // plano único da vitrine de Loja (migration 0041)
 
 const sampleCategories = CATEGORIES.filter((c) => c !== 'Outro').slice(0, 8)
 
@@ -138,7 +139,8 @@ let io
 onMounted(async () => {
   // Carrega os planos da Supabase
   const { data } = await supabase.from('plans').select('*').order('sort_order')
-  plans.value = data ?? []
+  plans.value = (data ?? []).filter((p) => p.id !== SHOP_PLAN_ID)
+  shopPlan.value = (data ?? []).find((p) => p.id === SHOP_PLAN_ID) ?? null
 
   if (typeof IntersectionObserver === 'undefined') return
   io = new IntersectionObserver(
@@ -539,6 +541,19 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
+    <div v-if="shopPlan" class="card shop-plan" data-reveal>
+      <div>
+        <span class="shop-tag">Novo · Loja online</span>
+        <h3>Tem loja de roupas, calçados ou mercadorias?</h3>
+        <p>Catálogo com fotos, tamanhos e cores, sacola e pedido direto no seu WhatsApp. Estoque, financeiro e visitas inclusos, <strong>sem comissão nas vendas</strong>.</p>
+      </div>
+      <div class="shop-price">
+        <div><small>R$</small><strong>{{ Number(shopPlan.base_price).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) }}</strong><small>/mês</small></div>
+        <span>Plano único, tudo incluído</span>
+        <RouterLink class="btn block" to="/cadastro">Criar minha loja</RouterLink>
+      </div>
+    </div>
+
     <div class="setup-wrap" data-reveal>
       <SetupOffer />
     </div>
@@ -670,6 +685,14 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.5);
 }
 
+.shop-plan { display: flex; gap: 24px; align-items: center; justify-content: space-between; margin-top: 28px; border-color: var(--brand); box-shadow: 0 0 32px var(--brand-soft); }
+.shop-plan h3 { margin: 6px 0 8px; font-size: 1.3rem; }
+.shop-plan p { margin: 0; color: var(--silver); max-width: 560px; }
+.shop-tag { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brand-ink); }
+.shop-price { flex-shrink: 0; width: 220px; text-align: center; display: grid; gap: 8px; }
+.shop-price strong { font-size: 2.4rem; font-weight: 800; margin: 0 4px; }
+.shop-price span { font-size: 0.82rem; color: var(--muted); }
+@media (max-width: 760px) { .shop-plan { flex-direction: column; align-items: stretch; } .shop-price { width: auto; } }
 .plans-trial {
   display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
   margin-top: 20px;

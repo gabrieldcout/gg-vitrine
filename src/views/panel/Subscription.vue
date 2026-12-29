@@ -3,7 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { supabase, unwrap } from '@/lib/supabase'
 import { useBusiness } from '@/lib/business'
 import { money, formatDate, SUBSCRIPTION_STATUS } from '@/lib/format'
-import { SUPPORT_WHATSAPP } from '@/config/brand'
+import { SUPPORT_WHATSAPP, plansFor } from '@/config/brand'
 import Icon from '@/components/Icon.vue'
 import SetupOffer from '@/components/SetupOffer.vue'
 import { ask } from '@/lib/confirm'
@@ -42,7 +42,8 @@ async function loadQuote() {
 const businessesCount = ref(1)
 
 onMounted(async () => {
-  plans.value = unwrap(await supabase.from('plans').select('*').order('sort_order'))
+  // Loja vê só o plano Loja; agenda e cardápio não veem ele.
+  plans.value = plansFor(unwrap(await supabase.from('plans').select('*').order('sort_order')), biz.business?.category)
   const owned = unwrap(await supabase.from('businesses').select('id', { count: 'exact', head: true })
     .eq('created_by', biz.business.created_by))
   businessesCount.value = owned ?? 1

@@ -6,7 +6,7 @@ import { useBusiness } from '@/lib/business'
 import { money, plural } from '@/lib/format'
 import Icon from '@/components/Icon.vue'
 import SetupOffer from '@/components/SetupOffer.vue'
-import { catalogWord } from '@/config/brand'
+import { catalogWord, isShop } from '@/config/brand'
 import { ask } from '@/lib/confirm'
 import { toast } from '@/lib/toast'
 
@@ -17,10 +17,21 @@ const error = ref('')
 const newCategory = ref('')
 const editing = ref(null)   // produto aberto no formulário
 const uploading = ref(false)
+const shop = computed(() => isShop(biz.business.category))
 const T = computed(() => ({
   eyebrow: catalogWord(biz.business.category), title: 'Produtos', item: 'produto', itemCap: 'Produto', price: 'Preço (R$)',
-  namePh: 'Ex.: X-burguer', descPh: 'Ex.: Pão, hambúrguer 150g, queijo, alface e tomate.', catPh: 'Ex.: Lanches, Porções, Bebidas',
+  namePh: shop.value ? 'Ex.: Camiseta básica' : 'Ex.: X-burguer',
+  descPh: shop.value ? 'Ex.: 100% algodão, modelagem tradicional. Veste do P ao GG.' : 'Ex.: Pão, hambúrguer 150g, queijo, alface e tomate.',
+  catPh: shop.value ? 'Ex.: Camisetas, Calças, Vestidos, Acessórios' : 'Ex.: Lanches, Porções, Bebidas',
   off: 'Esgotar', on: 'Disponibilizar', offBadge: 'Esgotado', available: 'Disponível para venda',
+  addons: shop.value ? 'Variações (tamanho, cor)' : 'Adicionais',
+  addonsHint: shop.value
+    ? 'Ex.: grupo "Tamanho" obrigatório, escolhe 1: P, M, G, GG. Grupo "Cor": preto, branco. Variação mais cara? Coloque o valor a mais.'
+    : 'Ex.: "Ingredientes adicionais": cheddar + R$ 3,00, bacon + R$ 4,00. Ou "Ponto da carne", obrigatório, escolhe 1.',
+  groupPh: shop.value ? 'Ex.: Tamanho' : 'Ex.: Ingredientes adicionais',
+  optionPh: shop.value ? 'Ex.: M' : 'Ex.: Cheddar',
+  addGroup: shop.value ? 'Grupo de variação' : 'Grupo de adicionais',
+  badge: shop.value ? 'com variações' : 'com adicionais',
 }))
 
 const itemsByCategory = computed(() => {
@@ -266,12 +277,12 @@ async function uploadPhoto(event) {
       <!-- Adicionais -->
       <div v-if="hasAddons" class="addons">
         <div class="addons-head">
-          <strong>Adicionais <small class="muted">(opcional)</small></strong>
-          <small class="muted">Ex.: "Ingredientes adicionais": cheddar + R$ 3,00, bacon + R$ 4,00. Ou "Ponto da carne", obrigatório, escolhe 1.</small>
+          <strong>{{ T.addons }} <small class="muted">(opcional)</small></strong>
+          <small class="muted">{{ T.addonsHint }}</small>
         </div>
         <div v-for="(g, gi) in editing.addon_groups" :key="g.id" class="addon-group">
           <div class="row">
-            <div class="field" style="flex: 2 1 220px"><label>Nome do grupo</label><input v-model="g.name" maxlength="60" placeholder="Ex.: Ingredientes adicionais" /></div>
+            <div class="field" style="flex: 2 1 220px"><label>Nome do grupo</label><input v-model="g.name" maxlength="60" :placeholder="T.groupPh" /></div>
             <div class="field" style="flex: 1 1 140px"><label>Máximo de escolhas</label><input v-model="g.max" type="number" min="1" placeholder="Sem limite" /></div>
           </div>
           <div class="field addon-min"><label>Mínimo de escolhas <small>(0 = opcional · 2 = "escolha 2 sabores")</small></label>
@@ -279,7 +290,7 @@ async function uploadPhoto(event) {
           <label class="addon-list"><input v-model="g.list" type="checkbox" /> Mostrar como lista com + e − (bom pra adicionais pagos)</label>
           <small class="muted addon-hint">{{ groupHint(g) }}</small>
           <div v-for="(o, oi) in g.options" :key="o.id" class="addon-option">
-            <input v-model="o.name" maxlength="60" placeholder="Ex.: Cheddar" aria-label="Nome do adicional" />
+            <input v-model="o.name" maxlength="60" :placeholder="T.optionPh" aria-label="Nome da opção" />
             <div class="addon-price"><span>+ R$</span><input v-model="o.price" type="number" min="0" step="0.01" placeholder="0,00" aria-label="Preço do adicional" /></div>
             <div class="addon-qty" title="Quantas unidades desse adicional o cliente pode pôr (com + e − na vitrine)"><span>até</span><input v-model="o.max_qty" type="number" min="1" max="10" placeholder="1" aria-label="Máximo de unidades" /></div>
             <button type="button" class="btn small secondary" title="Tirar opção" @click="g.options.splice(oi, 1)">✕</button>
@@ -290,7 +301,7 @@ async function uploadPhoto(event) {
           </div>
         </div>
         <div class="chips">
-          <button type="button" class="btn small secondary" @click="addGroup"><Icon name="plus" style="width: 14px; height: 14px" />Grupo de adicionais</button>
+          <button type="button" class="btn small secondary" @click="addGroup"><Icon name="plus" style="width: 14px; height: 14px" />{{ T.addGroup }}</button>
           <select v-if="otherItemsWithAddons.length" v-model="copyFrom" class="addon-copy" @change="copyAddons">
             <option value="">Copiar adicionais de outro {{ T.item }}...</option>
             <option v-for="i in otherItemsWithAddons" :key="i.id" :value="i.id">{{ i.name }}</option>
@@ -359,7 +370,7 @@ async function uploadPhoto(event) {
         <strong>{{ i.name }}</strong>
         <span v-if="!i.available" class="badge red" style="margin-left: 6px">{{ T.offBadge }}</span>
         <span v-if="i.featured" class="badge yellow" style="margin-left: 6px">Destaque</span>
-        <span v-if="i.addon_groups?.length" class="badge" style="margin-left: 6px">com adicionais</span>
+        <span v-if="i.addon_groups?.length" class="badge" style="margin-left: 6px">{{ T.badge }}</span>
         <span v-if="stock[i.id]" class="badge" :class="stock[i.id].left > 0 ? 'yellow' : 'red'" style="margin-left: 6px">
           {{ stock[i.id].left > 0 ? `Restam ${stock[i.id].left} de ${stock[i.id].limit}` : `Esgotou (${stock[i.id].used} de ${stock[i.id].limit})` }}
         </span>

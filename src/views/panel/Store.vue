@@ -46,6 +46,17 @@ function flash(msg) {
 // O botão Online/Offline do topo do painel também muda isso.
 watch(() => biz.business.accepting_orders, (v) => { settings.value.accepting_orders = v })
 
+// Loja online aberta 24h (migration 0041): sem horário de funcionamento.
+const hasAlwaysOpen = computed(() => 'always_open' in biz.business)
+async function toggleAlwaysOpen() {
+  error.value = ''
+  const value = !biz.business.always_open
+  const { error: err } = await supabase.from('businesses').update({ always_open: value }).eq('id', biz.business.id)
+  if (err) { error.value = err.message; return }
+  biz.business.always_open = value
+  flash(value ? 'Loja aberta 24h: aceita pedido a qualquer hora.' : 'Agora vale o horário de funcionamento abaixo.')
+}
+
 async function togglePause() {
   error.value = ''
   const value = !settings.value.accepting_orders
@@ -170,7 +181,7 @@ async function saveHours() {
       </h3>
       <p class="muted" style="margin: 0">
         {{ settings.accepting_orders
-          ? 'Fora do horário de funcionamento, sua vitrine aparece como fechada automaticamente.'
+          ? (biz.business.always_open ? 'Sua vitrine está aceitando pedidos a qualquer hora.' : 'Fora do horário de funcionamento, sua vitrine aparece como fechada automaticamente.')
           : 'Seus clientes veem os produtos, mas não conseguem enviar pedidos.' }}
       </p>
     </div>
@@ -179,8 +190,23 @@ async function saveHours() {
     </button>
   </div>
 
+  <!-- Loja online 24h -->
+  <div v-if="hasAlwaysOpen" class="card spread">
+    <div>
+      <h3 style="margin-bottom: 4px">Aberta 24 horas</h3>
+      <p class="muted" style="margin: 0">
+        {{ biz.business.always_open
+          ? 'Sua vitrine aceita pedido a qualquer hora, todos os dias. Você responde quando puder.'
+          : 'Ligue pra loja online aceitar pedido a qualquer hora, sem horário de funcionamento.' }}
+      </p>
+    </div>
+    <button type="button" :class="['btn', biz.business.always_open ? 'secondary' : '']" @click="toggleAlwaysOpen">
+      {{ biz.business.always_open ? 'Usar horário de funcionamento' : 'Ficar aberta 24h' }}
+    </button>
+  </div>
+
   <!-- Horários -->
-  <div class="card">
+  <div v-if="!biz.business.always_open" class="card">
     <h3>Dias e horários</h3>
     <p class="muted">Se fechar depois da meia-noite, é só colocar o horário normalmente (ex.: 18:00 até 01:00).</p>
     <div v-for="day in days" :key="day.weekday" class="row" style="padding: 10px 0; border-top: 1px solid var(--border)">

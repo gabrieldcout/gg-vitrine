@@ -6,7 +6,7 @@ import { slugify } from '@/lib/format'
 import AppLogo from '@/components/AppLogo.vue'
 import BackButton from '@/components/BackButton.vue'
 import Icon from '@/components/Icon.vue'
-import { APP_DOMAIN, APP_NAME, CATEGORIES, MENU_CATEGORIES, SUPPORT_WHATSAPP, kindForCategory } from '@/config/brand'
+import { APP_DOMAIN, APP_NAME, CATEGORIES, FOOD_CATEGORIES, SHOP_CATEGORIES, SUPPORT_WHATSAPP, kindForCategory } from '@/config/brand'
 import { waLink } from '@/lib/whatsapp'
 import { getReferral } from '@/lib/referral'
 
@@ -275,7 +275,10 @@ function startResendCooldown() {
                   <option v-for="c in CATEGORIES" :key="c" :value="c">{{ c }}</option>
                 </optgroup>
                 <optgroup label="Cardápio online / pedidos">
-                  <option v-for="c in MENU_CATEGORIES" :key="c" :value="c">{{ c }}</option>
+                  <option v-for="c in FOOD_CATEGORIES" :key="c" :value="c">{{ c }}</option>
+                </optgroup>
+                <optgroup label="Loja online (roupas e mercadorias)">
+                  <option v-for="c in SHOP_CATEGORIES" :key="c" :value="c">{{ c }}</option>
                 </optgroup>
               </select>
               <label for="cat">

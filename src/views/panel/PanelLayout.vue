@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { signOut, isPlatformAdmin } from '@/lib/session'
 import { createBusinessContext, provideKey } from '@/lib/business'
 import { slugify } from '@/lib/format'
-import { APP_NAME, APP_DOMAIN, CATEGORIES, MENU_CATEGORIES, SUPPORT_WHATSAPP, kindForCategory } from '@/config/brand'
+import { APP_NAME, APP_DOMAIN, CATEGORIES, FOOD_CATEGORIES, SHOP_CATEGORIES, SUPPORT_WHATSAPP, kindForCategory } from '@/config/brand'
 import { waLink } from '@/lib/whatsapp'
 import { brandVars } from '@/lib/colors'
 import AppLogo from '@/components/AppLogo.vue'
@@ -219,7 +219,10 @@ async function requestBusiness() {
                 <option v-for="c in CATEGORIES" :key="c" :value="c">{{ c }}</option>
               </optgroup>
               <optgroup label="Cardápio online / pedidos">
-                <option v-for="c in MENU_CATEGORIES" :key="c" :value="c">{{ c }}</option>
+                <option v-for="c in FOOD_CATEGORIES" :key="c" :value="c">{{ c }}</option>
+              </optgroup>
+              <optgroup label="Loja online (roupas e mercadorias)">
+                <option v-for="c in SHOP_CATEGORIES" :key="c" :value="c">{{ c }}</option>
               </optgroup>
             </select>
           </div>

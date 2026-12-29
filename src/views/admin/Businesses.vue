@@ -6,7 +6,7 @@ import { ask } from '@/lib/confirm'
 import Icon from '@/components/Icon.vue'
 import { toast } from '@/lib/toast'
 import { waLink } from '@/lib/whatsapp'
-import { APP_NAME, APP_DOMAIN, CATEGORIES, MENU_CATEGORIES, kindForCategory } from '@/config/brand'
+import { APP_NAME, APP_DOMAIN, CATEGORIES, FOOD_CATEGORIES, SHOP_CATEGORIES, kindForCategory } from '@/config/brand'
 import { slugify } from '@/lib/format'
 
 const rows = ref([])
@@ -271,7 +271,8 @@ async function savePayment() {
       <div class="field"><label>Categoria</label>
         <select v-model="newClient.category" @change="onClientCategory">
           <optgroup label="Agenda"><option v-for="c in CATEGORIES" :key="c">{{ c }}</option></optgroup>
-          <optgroup label="Cardápio"><option v-for="c in MENU_CATEGORIES" :key="c">{{ c }}</option></optgroup>
+          <optgroup label="Cardápio"><option v-for="c in FOOD_CATEGORIES" :key="c">{{ c }}</option></optgroup>
+          <optgroup label="Loja online"><option v-for="c in SHOP_CATEGORIES" :key="c">{{ c }}</option></optgroup>
         </select></div>
       <div class="field"><label>Tipo da vitrine</label>
         <select v-model="newClient.kind"><option v-for="(label, k) in KIND_LABELS" :key="k" :value="k">{{ label }}</option></select></div>

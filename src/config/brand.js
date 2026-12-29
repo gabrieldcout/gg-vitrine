@@ -49,7 +49,7 @@ export const CATEGORIES = [
 
 // Segmentos do cardápio online (businesses.kind = 'cardapio'). No cadastro,
 // escolher um destes cria a vitrine de pedidos em vez da agenda.
-export const MENU_CATEGORIES = [
+export const FOOD_CATEGORIES = [
   'Pensão / lanchonete',
   'Lanchonete',
   'Hamburgueria',
@@ -64,9 +64,26 @@ export const MENU_CATEGORIES = [
   'Hortifrúti',
   'Bebidas',
   'Gás e água',
-  'Loja e catálogo',
   'Outro (pedidos)',
 ]
+
+// Vitrine de Loja (roupas e mercadorias): mesma vitrine de pedidos, aberta 24h,
+// com plano próprio. Manter igual à lista de is_shop_category (migration 0041).
+export const SHOP_CATEGORIES = [
+  'Loja de roupas',
+  'Moda infantil',
+  'Moda praia e fitness',
+  'Calçados',
+  'Acessórios e bijuterias',
+  'Cosméticos e perfumaria',
+  'Variedades e presentes',
+  'Eletrônicos e celulares',
+  'Loja e catálogo',
+]
+export const SHOP_PLAN_ID = 'loja'
+export const isShop = (category) => SHOP_CATEGORIES.includes(category)
+
+export const MENU_CATEGORIES = [...FOOD_CATEGORIES, ...SHOP_CATEGORIES]
 
 // Tipo de vitrine pelo segmento.
 export function kindForCategory(category) {
@@ -78,9 +95,14 @@ export function categoriesFor(kind) {
 }
 
 // Palavra usada para o catálogo conforme o segmento.
-const NOT_FOOD = ['Gás e água', 'Loja e catálogo', 'Outro (pedidos)']
+const NOT_FOOD = ['Gás e água', 'Outro (pedidos)']
 export function catalogWord(category) {
-  return NOT_FOOD.includes(category) ? 'Catálogo' : 'Cardápio'
+  return NOT_FOOD.includes(category) || isShop(category) ? 'Catálogo' : 'Cardápio'
+}
+
+// Plano certo pra cada tipo de vitrine: loja só vê o plano Loja; o resto não vê ele.
+export function plansFor(list, category) {
+  return isShop(category) ? list.filter((p) => p.id === SHOP_PLAN_ID) : list.filter((p) => p.id !== SHOP_PLAN_ID)
 }
 
 // Sugestões para o nome de "quem atende" na agenda.
