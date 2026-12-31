@@ -56,9 +56,13 @@ const routes = [
   { path: '/:slug', component: () => import('@/views/public/PublicPage.vue') },
 ]
 
+// Site de demonstração (build com VITE_DEMO=gb): só a vitrine de exemplo, sem banco.
+const DEMO = import.meta.env.VITE_DEMO
+const demoRoutes = [{ path: '/:any(.*)*', component: () => import('@/views/public/DevPreview.vue'), props: { tipo: DEMO } }]
+
 const router = createRouter({
   history: createWebHistory(),
-  routes,
+  routes: DEMO ? demoRoutes : routes,
   scrollBehavior: (to) => (to.hash ? { el: to.hash, behavior: 'smooth' } : { top: 0 }),
 })
 

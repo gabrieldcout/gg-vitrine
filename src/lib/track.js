@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 // Registra visita e cliques da vitrine pro relatório de visitas (0034).
 // Não espera e não quebra nada se der erro.
 export function track(businessId, kind, label = null) {
-  if (!businessId) return
+  if (!businessId || import.meta.env.VITE_DEMO) return
   supabase.rpc('track_event', { p_business: businessId, p_kind: kind, p_label: label }).then(() => {}, () => {})
 }
 

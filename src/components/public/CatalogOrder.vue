@@ -91,7 +91,10 @@ const qtyOf = (item) => cartLines.value.filter((l) => l.id === item.id).reduce((
 // ---------------- Quantidade limitada (ex.: encomendas) ----------------
 // O banco diz quanto resta de cada produto com limite; chegando a zero ele
 // esgota aqui (o banco também barra o pedido e o aceite que passarem do limite).
+// Vitrine de demonstração (site de exemplo, sem banco): não consulta nem grava nada.
+const demo = !!props.business.demo
 async function loadStock() {
+  if (demo) return
   const { data, error: err } = await supabase.rpc('menu_stock', { p_business: props.business.id })
   if (err || !data) return
   for (const i of allItems.value) {
@@ -105,7 +108,7 @@ loadStock()
 
 // Número do pedido pro cliente (a loja pode esconder; migration 0040).
 const showNumber = ref(true)
-supabase.rpc('vitrine_prefs', { p_business: props.business.id })
+;(demo ? Promise.resolve({ data: { always_open: !!props.business.always_open } }) : supabase.rpc('vitrine_prefs', { p_business: props.business.id }))
   .then(({ data }) => {
     if (data && data.show_order_number === false) showNumber.value = false
     if (data?.always_open) alwaysOpen.value = true
@@ -488,6 +491,21 @@ async function send() {
   }
   const f = form.value
   busy.value = true
+  if (demo) {
+    // Simula a resposta do place_order: o pedido não vai pra loja nenhuma.
+    await new Promise((r) => setTimeout(r, 500))
+    busy.value = false
+    waSent.value = false
+    waNudge.value = false
+    placed.value = {
+      id: `demo-${Date.now()}`, number: 100 + Math.floor(Math.random() * 900),
+      items: cartLines.value.map((l) => ({ name: l.name, qty: l.qty, total: l.total, addons: l.addons, note: l.note })),
+      subtotal: subtotal.value, discount: 0, delivery_fee: f.mode === 'entrega' ? deliveryFee.value : 0,
+      card_fee: cardFee.value, total: total.value, payment: paymentLabel.value,
+    }
+    saveLast(placed.value)
+    return
+  }
   const { data, error: err } = await supabase.rpc('place_order', {
     p_business: props.business.id,
     p_items: cartLines.value.map((l) => ({ id: l.id, qty: l.qty, addons: l.addons.map((a) => a.id), note: l.note || null })),
